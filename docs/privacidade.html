@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Política de Privacidade — Diretório de Contatos</title>
+<meta name="description" content="Política de privacidade da demonstração pública do Diretório de Contatos.">
+<style>
+:root{color-scheme:light dark;--bg:#f8fafc;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--accent:#1d4ed8}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#111a2c;--ink:#e2e8f0;--muted:#94a3b8;--line:#1e293b;--accent:#8ab0ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent);text-underline-offset:2px}
+header{border-bottom:1px solid var(--line);background:var(--card)}
+header .barra{max-width:800px;margin:0 auto;padding:14px 24px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;font-size:14px}
+.marca{font-weight:700;letter-spacing:.01em}
+main{max-width:800px;margin:0 auto;padding:40px 24px 56px}
+h1{font-size:1.9rem;line-height:1.25;margin:0 0 6px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 32px;font-size:14.5px}
+h2{font-size:1.05rem;margin:34px 0 10px;letter-spacing:.01em}
+p,li{color:var(--ink)}
+p{margin:0 0 12px}
+ul{margin:0 0 12px;padding-left:22px}
+li{margin:0 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin:0 0 18px}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:13.5px}
+footer .barra{max-width:800px;margin:0 auto;padding:18px 24px 40px;display:flex;flex-wrap:wrap;gap:8px 18px}
+code{font:13.5px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:rgba(127,127,127,.14);padding:1px 5px;border-radius:5px}
+</style>
+</head>
+<body>
+<header><div class="barra"><span class="marca">Diretório de Contatos · demonstração</span><a href="https://diretorio-contatos-v2.onrender.com/">Abrir o demo</a></div></header>
+<main>
+<h1>Política de Privacidade</h1>
+<p class="sub">Diretório de Contatos — demonstração pública · última atualização: 1º de dezembro de 2026</p>
+
+<div class="card">
+<p><strong>Resumo em uma frase:</strong> este é um demo de portfólio com dados fictícios; sem login, nenhum dado pessoal é coletado, e os dados de quem entra com o Google existem apenas enquanto o servidor está de pé, porque o banco é recriado do zero a cada reinício.</p>
+</div>
+
+<h2>1. O que é este site</h2>
+<p>O Diretório de Contatos é uma demonstração pública de um diretório de contatos de unidades e setores, construída como peça de portfólio. Os nomes de unidades e setores vêm de um catálogo público; telefones e e-mails são mascarados (por exemplo, <code>(27) 9XXXX-XXXX</code>) e <strong>nenhum contato real é divulgado</strong>. O site não é serviço oficial de nenhum órgão público e não representa nenhuma instituição.</p>
+
+<h2>2. Quais dados são tratados</h2>
+<ul>
+<li><strong>Visitante sem login:</strong> não há cadastro. Como em qualquer site, o provedor de hospedagem registra endereço IP, data/hora e rota acessada nos logs de operação e segurança.</li>
+<li><strong>Login com Google (uso administrativo):</strong> a conta Google informa o e-mail. O sistema guarda o e-mail, um nome de usuário derivado dele, a marcação de administrador, os escopos de acesso concedidos, o estado da conta e a data do último acesso. Não existe senha própria: a autenticação é feita pelo Google e o valor de senha gravado é aleatório e descartável.</li>
+<li><strong>Pedido de acesso:</strong> nome, e-mail informado, motivo e escopo pedidos (comarca, fórum, unidade ou setor).</li>
+<li><strong>Sessão e preferências:</strong> cookie <code>tc_session</code> (HttpOnly, SameSite=Lax, validade de 12 horas, <code>Secure</code> em HTTPS) e um token no <code>localStorage</code> do navegador. Tema e favoritos ficam só no navegador e não são enviados ao servidor.</li>
+</ul>
+
+<h2>3. Para que, e com que base legal (LGPD)</h2>
+<ul>
+<li><strong>Autenticar quem administra o demo</strong> — consentimento e execução do próprio serviço (art. 7º, I e IX).</li>
+<li><strong>Atender pedidos de acesso</strong> — procedimento a pedido do titular (art. 7º, I).</li>
+<li><strong>Manter o funcionamento e a segurança</strong> — legítimo interesse (art. 7º, IX), limitado a logs técnicos.</li>
+</ul>
+
+<h2>4. Com quem os dados são compartilhados</h2>
+<p>Não há venda de dados nem publicidade. O compartilhamento é o mínimo para o serviço funcionar, com estes fornecedores:</p>
+<ul>
+<li><a href="https://policies.google.com/privacy" rel="noopener">Google</a> — login OAuth;</li>
+<li><a href="https://render.com/privacy" rel="noopener">Render</a> — hospedagem do demo;</li>
+<li><a href="https://wiki.osmfoundation.org/wiki/Privacy_Policy" rel="noopener">OpenStreetMap</a> — imagens do mapa;</li>
+<li><a href="https://unpkg.com/" rel="noopener">unpkg</a> — biblioteca do mapa (Leaflet);</li>
+<li><a href="https://docs.github.com/pt/site-policy/privacy-policies" rel="noopener">GitHub</a> — código-fonte e estas páginas.</li>
+</ul>
+<p>Esses fornecedores podem processar dados em servidores fora do Brasil, o que caracteriza transferência internacional (LGPD, art. 33).</p>
+
+<h2>5. Por quanto tempo os dados ficam</h2>
+<p>O banco do demo é <strong>efêmero</strong>: é recriado a partir do seed a cada reinício ou deploy, e isso apaga contas, pedidos, escopos e histórico. O cookie de sessão dura 12 horas; o token no navegador pode ser apagado pelo próprio usuário ao limpar os dados do site. Não há cópia permanente de dados de usuário.</p>
+
+<h2>6. Cookies</h2>
+<p>Somente o cookie de sessão descrito acima. Não há cookies de análise, publicidade ou rastreamento. O mapa carrega imagens do OpenStreetMap e o Leaflet do unpkg, que recebem o endereço IP do visitante como qualquer requisição a um servidor externo.</p>
+
+<h2>7. Direitos do titular</h2>
+<p>Nos termos dos arts. 18 e 19 da LGPD, o titular pode pedir confirmação de tratamento, acesso, correção, eliminação, informação sobre compartilhamento e revisão de decisões automatizadas. O pedido pode ser feito pelo e-mail de contato abaixo. Como a base é efêmera, a eliminação também acontece no próximo reinício do servidor.</p>
+
+<h2>8. Segurança</h2>
+<p>O site usa HTTPS, login delegado ao Google (sem senha armazenada) e cookie de sessão HttpOnly. Nenhum sistema é imune a falhas; por isso, não use o demo para inserir dados reais ou sensíveis.</p>
+
+<h2>9. Crianças e adolescentes</h2>
+<p>O demo não é destinado a menores de 18 anos e não coleta dados de menores de forma consciente.</p>
+
+<h2>10. Alterações desta política</h2>
+<p>Mudança relevante atualiza a data no topo desta página; o histórico do repositório registra cada alteração.</p>
+
+<h2>11. Contato</h2>
+<p>Dúvidas ou pedidos sobre dados pessoais: <a href="mailto:dadaltoenzo@gmail.com">dadaltoenzo@gmail.com</a>.</p>
+</main>
+<footer><div class="barra"><span>© 2026 Enzo Dadalto Moulin</span><a href="termos.html">Termos de Uso</a><a href="https://diretorio-contatos-v2.onrender.com/">Demo</a><a href="https://github.com/EnzoMoulin/diretorio-contatos-v2" rel="noopener">Repositório</a></div></footer>
+</body>
+</html>
