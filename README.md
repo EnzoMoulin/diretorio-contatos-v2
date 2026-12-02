@@ -35,6 +35,10 @@ nível — é o de qualquer rede com filiais, campi ou secretarias.
 
 ## Demonstração
 
+**Demo no ar:** [diretorio-contatos-v2.onrender.com](https://diretorio-contatos-v2.onrender.com/) —
+consulta pública, sem login, com dados fictícios. O serviço hiberna sem tráfego: o
+primeiro acesso pode levar cerca de um minuto.
+
 [![Prévia do screencast: busca, mapa e ficha do contato](docs/img/screencast.gif)](docs/demo-fluxo.mp4)
 
 <sub>**Prévia de 6 s.** O screencast completo tem **37 s**, sem áudio e com legendas,
@@ -308,8 +312,8 @@ número errado em documento não é problema que teste de comportamento resolva.
 
 O que ainda não existe está nas [issues](https://github.com/EnzoMoulin/diretorio-contatos-v2/issues),
 com o motivo e a definição de pronto de cada item. As abertas hoje são as lacunas de evidência que
-impedem afirmar mais do que foi medido: cobertura de linha, teste de carga, e-mail por API HTTP
-(SMTP é bloqueado no Render free) e a publicação do demo.
+impedem afirmar mais do que foi medido: cobertura de linha, teste de carga e e-mail por API HTTP
+(SMTP é bloqueado no Render free). O demo está no ar, em modo somente leitura.
 
 A evolução de produto — busca com sinônimos, mapa, `/ramais`, paridade de contrato — está no
 repositório da v3, não aqui.
@@ -347,7 +351,7 @@ checklist de validação estão na [cartilha de deploy](docs/cartilha-deploy.htm
   A limpeza se confere sozinha a cada push, em vez de depender de alguém lembrar.
 
 ## Como avaliar (2 minutos)
-1. Abra a página pública `/` (sem login): clique no mapa, use a busca, favorite e imprima um contato.
+1. Abra a [página pública](https://diretorio-contatos-v2.onrender.com/) (sem login): clique no mapa, use a busca, favorite e imprima um contato.
 2. Navegue comarca → fórum → unidade → setor: a consulta é o produto, e a árvore abre no nível que você clicar.
 3. O `/admin` exige login Google, mas a gestão (painel, solicitações, usuários, registro) é restrita ao dono, e o demo é **somente leitura**: um pedido de acesso fica pendente, esperando aprovação manual, como em produção. As telas de gestão — painel, solicitações com pedido pendente, registro de alterações, usuários — estão nas capturas do topo.
 4. Quer ver o app em 37 segundos? O [screencast](#demonstração) e as capturas estão no topo do README. O arquivo é conferível: na raiz do repositório, `sha256sum -c docs/demo-fluxo.sha256` responde `docs/demo-fluxo.mp4: OK` — `SUCESSO` se o sistema estiver em português. Qualquer outra resposta significa que o arquivo não é o que foi gravado.

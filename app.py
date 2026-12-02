@@ -1456,6 +1456,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._static(u.path[1:], "application/javascript; charset=utf-8")
         if u.path == "/style.css":
             return self._static("style.css", "text/css; charset=utf-8")
+        if u.path == "/og.png":
+            # Cartão de link (og:image) servido pelo mesmo processo: o crawler do
+            # LinkedIn busca a imagem na mesma origem do og:url.
+            return self._static("og.png", "image/png")
         if u.path == "/oauth/login":
             cfg = google_client()
             if not cfg.get("client_id"):
