@@ -70,9 +70,18 @@ function fmtTipoContato(tipo) {
     var mapa = { UNIDADE: "Unidade", SECRETARIA: "Secretaria", VARA: "Vara",
       JUIZADO: "Juizado", SETOR: "Setor", GABINETE: "Gabinete",
       ASSESSORIA: "Assessoria", SALAAUDIENCIA: "Sala de audiência",
+      SECAO: "Seção", COMISSAO: "Comissão", COORDENADORIA: "Coordenadoria",
+      ESCOLA: "Escola", OUVIDORIA: "Ouvidoria", ORGAO: "Órgão",
       GENERICO: "Unidade organizacional" };
-    return mapa[String(tipo || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase()] ||
-      String(tipo || "Unidade organizacional");
+    var bruto = String(tipo || "").trim();
+    if (!bruto) return "Unidade organizacional";
+    var chave = bruto.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+    if (mapa[chave]) return mapa[chave];
+    var minus = { de: 1, da: 1, do: 1, das: 1, dos: 1, e: 1 };
+    return bruto.toLocaleLowerCase("pt-BR").split(/\s+/).map(function (palavra, i) {
+      return (i && minus[palavra]) ? palavra
+        : palavra.charAt(0).toLocaleUpperCase("pt-BR") + palavra.slice(1);
+    }).join(" ");
   }
 
   function fmtValor(tipo, valor) {
@@ -187,7 +196,7 @@ function fmtTipoContato(tipo) {
         (externo ? 'target="_blank" rel="noopener noreferrer"' : "") + ">" + esc(valor) + "</a>"
       : '<span class="fc-contato-valor">' + esc(valor) + "</span>";
     return '<article class="fc-contato">' +
-      '<div class="fc-contato-main"><span class="fc-contato-tipo">' + esc(tipo) + "</span><h4>" + esc(f.nome || valor) + "</h4></div>" +
+      '<div class="fc-contato-main"><h4>' + esc(f.nome || valor) + '</h4><span class="fc-contato-tipo">' + esc(tipo) + "</span></div>" +
       '<div class="fc-contato-side">' + valorHtml +
       '<div class="fc-contato-actions">' +
       '<button type="button" class="fc-icon-btn fc-copy-btn" data-copy-value="' + esc(valor) +
@@ -703,7 +712,7 @@ function fmtTipoContato(tipo) {
         : "";
       var vigenciaHtml = htmlVigencia(c);
       return '<article class="fc-contato" data-contato="' + esc(c.id) + '">' +
-        '<div class="fc-contato-main"><span class="fc-contato-tipo">' + esc(tipo) + "</span>" + descricaoHtml + observacaoHtml + vigenciaHtml + "</div>" +
+        '<div class="fc-contato-main">' + descricaoHtml + '<span class="fc-contato-tipo">' + esc(tipo) + "</span>" + observacaoHtml + vigenciaHtml + "</div>" +
         '<div class="fc-contato-side">' + valorHtml + acoes + "</div></article>";
     }).join("") + "</div>";
   }
@@ -974,7 +983,7 @@ function fmtTipoContato(tipo) {
       (uteis.length ? '<div class="fc-contatos">' + uteis.map(function (u) {
         var href = hrefContato(u.tipo, u.valor);
         var valorHtml = href ? '<a class="fc-contato-valor" href="' + esc(href) + '">' + esc(u.valor) + "</a>" : '<span class="fc-contato-valor">' + esc(u.valor) + "</span>";
-        return '<article class="fc-contato" data-contato="' + esc(u.id) + '"><div class="fc-contato-main"><span class="fc-contato-tipo">' + esc(fmtTipoContato(u.tipo)) + "</span><h4>" + esc(u.nome || u.valor) + "</h4></div>" +
+        return '<article class="fc-contato" data-contato="' + esc(u.id) + '"><div class="fc-contato-main"><h4>' + esc(u.nome || u.valor) + '</h4><span class="fc-contato-tipo">' + esc(fmtTipoContato(u.tipo)) + "</span></div>" +
           '<div class="fc-contato-side">' + valorHtml +
           '<div class="fc-contato-actions"><button type="button" class="fc-icon-btn fc-copy-btn" data-copy-value="' + esc(u.valor) +
           '" data-copy-label="' + esc(fmtTipoContato(u.tipo)) + '" title="Copiar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>' +
@@ -1480,4 +1489,24 @@ document.addEventListener("keydown", function(e){
     if (e.key === "Escape" && document.body.classList.contains("nav-open")) definir(false);
   });
   if (window.matchMedia) window.matchMedia("(max-width:" + BP + "px)").addEventListener("change", function(){ definir(false); });
+})();
+
+/* Botão de limpar a busca: o "x" nativo do type=search só existe no WebKit,
+   e o mesmo campo serve nas duas telas. */
+(function () {
+  var campo = document.getElementById('fc-busca'),
+      btn = document.getElementById('fc-busca-limpar');
+  if (!campo || !btn) return;
+  function sincronizar() { btn.classList.toggle('hidden', !campo.value); }
+  function limpar() {
+    campo.value = '';
+    campo.dispatchEvent(new Event('input', { bubbles: true }));
+    campo.focus();
+  }
+  campo.addEventListener('input', sincronizar);
+  campo.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && campo.value) limpar();
+  });
+  btn.addEventListener('click', limpar);
+  sincronizar();
 })();

@@ -76,6 +76,24 @@ class TestSomenteLeitura(unittest.TestCase):
             {"nome": "Editado por visitante", "cargo": "x"}, token=self.tok)
         self.assertEqual(st, 403, corpo)
 
+        # A sessão de demonstração (DEMO_LOGIN=1) enxerga tudo e também não
+        # escreve: o guard do servidor vale com o escopo 'all' do admin.
+        st, d = api("POST", "/api/demo-login", {})
+        self.assertEqual(
+            st, 200, "rode o servidor com DEMO_LOGIN=1 — " + str(d))
+        demo = d.get("token")
+        self.assertTrue(demo, d)
+        st, me = api("GET", "/api/me", token=demo)
+        self.assertEqual(st, 200, me)
+        self.assertEqual((me.get("admin"), me.get("escopo")), (1, "all"), me)
+        self.assertTrue(me.get("demo"), me)
+        st, _ = api("GET", "/api/usuarios", token=demo)
+        self.assertEqual(st, 200)
+        st, corpo = api(
+            "PUT", f"/api/contatos/{self.contato}",
+            {"nome": "Editado pela demonstração", "cargo": "x"}, token=demo)
+        self.assertEqual(st, 403, corpo)
+
     def test_me_declara_aprovacao_automatica_desligada(self):
         st, me = api("GET", "/api/me", token=self.tok)
         self.assertEqual(st, 200, me)
