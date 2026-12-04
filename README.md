@@ -6,7 +6,7 @@
 
 **O que este repositório é, em engenharia:** um diretório com quatro níveis
 hierárquicos e 856 nós, servindo 1.807 contatos na base de demonstração, em
-Python stdlib + SQLite, com busca FTS5 no servidor, API REST, 94 casos de teste
+Python stdlib + SQLite, com busca FTS5 no servidor, API REST, 97 casos de teste
 (`unittest`), fumaça em navegador real (Playwright) e CI em duas pernas. O domínio
 é o de um tribunal estadual; o modelo — consulta aberta, escrita restrita por
 nível — é o de qualquer rede com filiais, campi ou secretarias.
@@ -39,17 +39,26 @@ nível — é o de qualquer rede com filiais, campi ou secretarias.
 consulta pública, sem login, com dados fictícios. O serviço hiberna sem tráfego: o
 primeiro acesso pode levar cerca de um minuto.
 
+**Painel administrativo (somente leitura):**
+[`/admin`](https://diretorio-contatos-v2.onrender.com/admin) → no portão, **“Entrar como
+administrador”** (todos os locais) ou **“Entrar como gestor”** (o papel de **gestor de
+conteúdo**, com escopo de exemplo em Vitória). As duas sessões enxergam as telas do perfil
+escolhido e o servidor recusa qualquer escrita (`403`) — é o caminho para avaliar o painel
+sem depender da aprovação do dono. O escopo de Vitória foi escolhido só para a demonstração:
+na operação, o gestor de conteúdo pode receber comarca, fórum/órgão, unidade ou setor.
+O rodapé da consulta também leva ao portão.
+
 [![Prévia do screencast: busca, mapa e ficha do contato](docs/img/screencast.gif)](docs/demo-fluxo.mp4)
 
-<sub>**Prévia de 6 s.** O screencast completo tem **37 s**, sem áudio e com legendas,
+<sub>**Prévia de 6 s.** O screencast completo tem **38 s**, sem áudio e com legendas,
 gravado no modo do deploy (`SIMULACAO_AUTO_APROVAR=0`): busca que leva ao setor, os quatro
-níveis da estrutura, o pedido de acesso que fica aguardando um Administrador, a trilha de
-alterações por mês e a fila de reconfirmação. Clique na prévia para abrir o `mp4`; o hash do
-arquivo está em `docs/demo-fluxo.sha256` e o CI o confere a cada push.</sub>
+níveis da estrutura, o portão com os dois perfis de demonstração, o aviso de escrita
+desligada, a trilha de alterações por mês e a fila de reconfirmação. Clique na prévia para
+abrir o `mp4`; o hash do arquivo está em `docs/demo-fluxo.sha256` e o CI o confere a cada push.</sub>
 
 ### Capturas do v2
 
-Capturas de **24/11/2026**, no estado atual do código — não são do MVP em Apps Script.
+Capturas de **03/12/2026**, no estado atual do código — não são do MVP em Apps Script.
 
 ![Consulta no desktop](docs/img/desktop.png)
 ![Consulta no celular, com menu gaveta](docs/img/mobile.png)
@@ -57,10 +66,10 @@ Capturas de **24/11/2026**, no estado atual do código — não são do MVP em A
 #### Área administrativa (dono do demo)
 ![Painel](docs/img/admin-painel.png)
 ![Solicitações de acesso](docs/img/admin-solicitacoes.png)
-<sub>Captura de **Solicitações de acesso** com um pedido fictício
-(usuário de avaliação `avaliador@exemplo.jus.br`, nível comarca) pendente — é o
-comportamento do demo público, que sobe com `SIMULACAO_AUTO_APROVAR=0`: o pedido
-espera a aprovação do dono, e só a aprovação concede edição. A imagem foi feita
+<sub>Captura de **Solicitações de acesso** com dois pedidos fictícios
+(Marina Alves, comarca de Vitória; Rafael Gomes, unidade) pendentes — é o
+comportamento do demo público, que sobe com `SIMULACAO_AUTO_APROVAR=0`: os pedidos
+esperam a aprovação do dono, e só a aprovação concede edição. A imagem foi feita
 em ambiente local, com o login `admin` de teste.</sub>
 
 ![Registro de alterações](docs/img/admin-registro.png)
@@ -76,7 +85,7 @@ completo, com as decisões e o que cada fase custou, vem em seguida.
 | Concorrência | `LockService` por execução | `ThreadingHTTPServer` + lock em escrita | PHP-FPM atrás do nginx, pool de conexões |
 | Busca | Substring no frontend | FTS5 no servidor + autocomplete com highlight | Ranking por relevância, tolerância a erro de digitação |
 | Auth | Sessão Google + planilha | Google OAuth + login local (só dev, `LOCAL_LOGIN`) com PBKDF2 | Expiração de sessão, papéis granulares |
-| Testes | Sem testes automatizados | 94 casos (`unittest`, banco temporário) + fumaça Playwright + CI em duas pernas | Cobertura medida e testes de contrato |
+| Testes | Sem testes automatizados | 97 casos (`unittest`, banco temporário) + fumaça Playwright + CI em duas pernas | Cobertura medida e testes de contrato |
 | Hospedagem | Apps Script Web App publicado (`/exec`) | Render free — web service único, disco efêmero | Laravel + Blade/TALL num serviço Docker + Postgres gerenciado |
 
 > **Onde a v3 está (26/11/2026):** as telas de telefones, WhatsApp e e-mails com folha A4,
@@ -130,7 +139,7 @@ flowchart LR
 
 - **Reescrito do zero:** `http.server` + `sqlite3`, seed mascarado versionado, FTS5
   com triggers, PBKDF2, `VACUUM INTO` com download no admin, `lru_cache` com
-  invalidação, painel de alterações e obsoletos, 94 casos de teste em banco
+  invalidação, painel de alterações e obsoletos, 97 casos de teste em banco
   temporário e fumaça do admin num Chromium real (nos dois modos de aprovação).
 - **Portado fiel:** fluxo Comarca → Fórum → Unidade → Setor, regras de escopo por
   nível e UX das telas — iguais de propósito.
@@ -143,10 +152,14 @@ Laravel + TALL num serviço Docker, Postgres gerenciado, migrações versionadas
 granulares, paginação e ranking de busca tolerante a erro de digitação.
 
 ## Arquitetura
-- **Duas implantações isoladas, sem trânsito entre elas** — pública e
-  administrativa, separadas por configuração de ambiente:
+- **Duas superfícies com permissões separadas** — pública e administrativa,
+  separadas por configuração de ambiente:
   - `/` pública: só consulta; falha fechada (nenhuma mutação sem token)
   - `/admin` interna: portão de login; sem token válido, nada além do portão aparece
+  - **sessão de demonstração** (`DEMO_LOGIN=1`, ligada no demo): dois perfis —
+    **administrador** (vê todos os locais) e **gestor de conteúdo** (vê o escopo
+    liberado; no demo, Vitória é um exemplo). O servidor leva os dois a `403` em
+    toda escrita — é o caminho de avaliação do painel sem depender do dono
 - **Portão de acesso (para avaliação)**: login por conta Google; qualquer conta
   entra como visitante, e o `/admin` pode ser restrito à rede local com
   `INTRANET_ONLY=1` (no demo público fica `0`, e o portão é o login).
@@ -182,9 +195,10 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   com busca global (alcança todos os níveis: nome, cargo, telefone, e-mail,
   setor, unidade, fórum e comarca) e **menus em cascata** Comarca → Fórum →
   Unidade → Setor, com breadcrumb do caminho. A tabela **começa vazia**, com orientação
-  — nada de despejar todos os contatos de cara. Sem nenhum caminho para o acesso interno.
-- **Acesso interno** (`/admin`, URL separada, sem nenhum caminho a partir do
-  público): entra direto em **consulta** (mapa + cascata + tabela vazia), sem login e
+  — nada de despejar todos os contatos de cara. O rodapé tem um link discreto para o
+  acesso interno.
+- **Acesso interno** (`/admin`, URL separada, alcançável pelo rodapé da
+  consulta): entra direto em **consulta** (mapa + cascata + tabela vazia), sem login e
   sem funções administrativas; logado, os locais liberados vêm marcados com ✓
   (consulta em todos, edição só no escopo); clicar no mapa filtra qualquer local.
   Botões na base da sidebar: **Acesso administrativo** (login com Google, sem
@@ -239,21 +253,23 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
 
 ## Como rodar
 ```bash
-SIMULACAO_AUTO_APROVAR=1 ADMIN_EMAILS=seu@gmail.com python3 app.py
+SIMULACAO_AUTO_APROVAR=1 DEMO_LOGIN=1 ADMIN_EMAILS=seu@gmail.com python3 app.py
 # pública: http://localhost:8000   admin: http://localhost:8000/admin
 bash teste_rapido.sh                            # códigos do fluxo completo (encerra o que estiver na 8000)
 python3 -m unittest discover -s tests -t . -v   # com o servidor no ar
 cd tests/fumaca && npm ci && npx playwright install chromium && node smoke.mjs
 ```
-Os testes batem na API por HTTP e leem `SIMULACAO_AUTO_APROVAR` e `ADMIN_EMAILS`
+O botão de demonstração só aparece com `DEMO_LOGIN=1`; sem a flag, a rota
+`/api/demo-login` responde `404`. Os testes batem na API por HTTP e leem
+`SIMULACAO_AUTO_APROVAR`, `DEMO_LOGIN` e `ADMIN_EMAILS`
 do **ambiente de quem roda**, não do processo que serve. A contagem muda por perna
 (o `medir-modos-testes.sh` roda as três), medidas com Python 3.15.2:
 
 | Ambiente de quem roda | Resultado |
 |---|---|
-| `SIMULACAO_AUTO_APROVAR=1` com `ADMIN_EMAILS` | 94 rodando, 1 pulado (`Ran 95`) — o pulado é a classe `TestSomenteLeitura`, que só vale no modo 0 |
-| `SIMULACAO_AUTO_APROVAR=1` sem `ADMIN_EMAILS` | 93 rodando, 2 pulados (`Ran 95`) — a classe acima e `test_admin_na_allowlist_recebe_admin` |
-| `SIMULACAO_AUTO_APROVAR=0` com `ADMIN_EMAILS` | 94 rodando, 2 pulados (`Ran 96`) — `test_cadeia_completa_com_limpeza` e a classe `TestAdminPorAllowlist` |
+| `SIMULACAO_AUTO_APROVAR=1` com `ADMIN_EMAILS` | 97 rodando, 1 pulado (`Ran 98`) — o pulado é a classe `TestSomenteLeitura`, que só vale no modo 0 |
+| `SIMULACAO_AUTO_APROVAR=1` sem `ADMIN_EMAILS` | 96 rodando, 2 pulados (`Ran 98`) — a classe acima e `test_admin_na_allowlist_recebe_admin` |
+| `SIMULACAO_AUTO_APROVAR=0` com `ADMIN_EMAILS` | 97 rodando, 2 pulados (`Ran 99`) — `test_cadeia_completa_com_limpeza` e a classe `TestAdminPorAllowlist` |
 
 No modo 0 pulam `test_cadeia_completa_com_limpeza` e a classe
 `TestAdminPorAllowlist` inteira — **mesmo com `ADMIN_EMAILS` exportado**, porque a
@@ -300,7 +316,7 @@ issue (problema) → branch → commits semânticos → PR ("Closes #N") → CI 
 
 | Job / passo de `.github/workflows/testes.yml` | O que prova |
 | :--- | :--- |
-| job `testes (SIMULACAO_AUTO_APROVAR=1)` | os 94 casos no modo de avaliação, com fila e aprovação ativas |
+| job `testes (SIMULACAO_AUTO_APROVAR=1)` | os 97 casos no modo de avaliação, com fila e aprovação ativas |
 | job `testes (SIMULACAO_AUTO_APROVAR=0)` | os mesmos casos no modo do demo publicado (somente leitura) |
 | job `fumaça do admin (navegador real)` | 44 checagens em Chromium de verdade: Reconfirmar, fila vazia, escopo parcial |
 | passo `acessibilidade medida`, no mesmo job | 10 checagens de nome acessível, foco por Tab e contraste WCAG AA nos dois temas |
@@ -354,7 +370,7 @@ checklist de validação estão na [cartilha de deploy](docs/cartilha-deploy.htm
 1. Abra a [página pública](https://diretorio-contatos-v2.onrender.com/) (sem login): clique no mapa, use a busca, favorite e imprima um contato.
 2. Navegue comarca → fórum → unidade → setor: a consulta é o produto, e a árvore abre no nível que você clicar.
 3. O `/admin` exige login Google, mas a gestão (painel, solicitações, usuários, registro) é restrita ao dono, e o demo é **somente leitura**: um pedido de acesso fica pendente, esperando aprovação manual, como em produção. As telas de gestão — painel, solicitações com pedido pendente, registro de alterações, usuários — estão nas capturas do topo.
-4. Quer ver o app em 37 segundos? O [screencast](#demonstração) e as capturas estão no topo do README. O arquivo é conferível: na raiz do repositório, `sha256sum -c docs/demo-fluxo.sha256` responde `docs/demo-fluxo.mp4: OK` — `SUCESSO` se o sistema estiver em português. Qualquer outra resposta significa que o arquivo não é o que foi gravado.
+4. Quer ver o app em 38 segundos? O [screencast](#demonstração) e as capturas estão no topo do README. O arquivo é conferível: na raiz do repositório, `sha256sum -c docs/demo-fluxo.sha256` responde `docs/demo-fluxo.mp4: OK` — `SUCESSO` se o sistema estiver em português. Qualquer outra resposta significa que o arquivo não é o que foi gravado.
 5. Para ver o fluxo ao vivo (login, aprovação, edição com registro), me chame no LinkedIn ([linkedin.com/in/enzodadaltomoulin](https://linkedin.com/in/enzodadaltomoulin)).
 
 Privacidade: o demo guarda o e-mail e o nome da sua conta Google só enquanto o servidor estiver ativo; o banco é recriado do seed a cada boot limpo, então esses dados somem no reinício. O que é tratado, por quê e por quanto tempo está na [Política de Privacidade](docs/privacidade.html) e nos [Termos de Uso](docs/termos.html).
