@@ -1154,9 +1154,9 @@ def _seed_demonstracao(con):
             (usuario, admin, email))
         return con.execute("SELECT last_insert_rowid()").fetchone()[0]
 
-    admin_id = garantir("admin", 1, "admin@" + DOMINIO_INSTITUCIONAL)
-    gestor_id = garantir("gestor", 0, "gestor@" + DOMINIO_INSTITUCIONAL)
-    garantir("visitante", 0, "visitante@" + DOMINIO_INSTITUCIONAL)
+    admin_id = garantir("demo-admin", 1, "demo-admin@" + DOMINIO_INSTITUCIONAL)
+    gestor_id = garantir("demo-gestor", 0, "demo-gestor@" + DOMINIO_INSTITUCIONAL)
+    garantir("demo-visitante", 0, "demo-visitante@" + DOMINIO_INSTITUCIONAL)
     if gestor_id and com_id:
         con.execute(
             "INSERT OR IGNORE INTO acessos (usuario_id, nivel, alvo_id)"
@@ -2090,8 +2090,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"erro": "não encontrado"}, 404)
             q = urllib.parse.parse_qs(u.query)
             perfil = (q.get("perfil") or ["admin"])[0].strip().lower()
-            contas = {"admin": ("admin", 1), "gestor": ("gestor", 0),
-                      "visitante": ("visitante", 0)}
+            contas = {"admin": ("demo-admin", 1), "gestor": ("demo-gestor", 0),
+                      "visitante": ("demo-visitante", 0)}
             if perfil not in contas:
                 return self._json({"erro": "perfil inválido"}, 400)
             usuario, conta_admin = contas[perfil]

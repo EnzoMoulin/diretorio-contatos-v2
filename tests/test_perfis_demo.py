@@ -54,14 +54,19 @@ class TestPerfisDemo(unittest.TestCase):
 
         usuarios = {r["usuario"]: r for r in self._linhas(
             "SELECT usuario, admin, demo, aprovado, ativo FROM usuarios")}
-        self.assertEqual(set(usuarios), {"admin", "gestor", "visitante"})
-        self.assertEqual((usuarios["admin"]["admin"], usuarios["admin"]["demo"]), (1, 1))
-        self.assertEqual((usuarios["gestor"]["admin"], usuarios["gestor"]["demo"]), (0, 1))
-        self.assertEqual((usuarios["visitante"]["admin"], usuarios["visitante"]["demo"]), (0, 1))
+        self.assertEqual(set(usuarios),
+                         {"demo-admin", "demo-gestor", "demo-visitante"})
+        self.assertEqual(
+            (usuarios["demo-admin"]["admin"], usuarios["demo-admin"]["demo"]), (1, 1))
+        self.assertEqual(
+            (usuarios["demo-gestor"]["admin"], usuarios["demo-gestor"]["demo"]), (0, 1))
+        self.assertEqual(
+            (usuarios["demo-visitante"]["admin"], usuarios["demo-visitante"]["demo"]),
+            (0, 1))
         self.assertTrue(all(r["aprovado"] and r["ativo"] for r in usuarios.values()))
 
         gid = self._linhas(
-            "SELECT id FROM usuarios WHERE usuario='gestor'")[0]["id"]
+            "SELECT id FROM usuarios WHERE usuario='demo-gestor'")[0]["id"]
         acessos = self._linhas(
             "SELECT nivel, alvo_id FROM acessos WHERE usuario_id=?", (gid,))
         self.assertEqual([(a["nivel"], a["alvo_id"]) for a in acessos],
@@ -75,7 +80,7 @@ class TestPerfisDemo(unittest.TestCase):
         self.assertTrue(all(p["status"] == "pendente" for p in pedidos))
 
         aid = self._linhas(
-            "SELECT id FROM usuarios WHERE usuario='admin'")[0]["id"]
+            "SELECT id FROM usuarios WHERE usuario='demo-admin'")[0]["id"]
         self.assertEqual(len(self._linhas(
             "SELECT 1 FROM notificacoes WHERE usuario_id=?", (gid,))), 5)
         self.assertEqual(len(self._linhas(
