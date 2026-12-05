@@ -33,9 +33,8 @@ html,body{margin:0;padding:0;width:100%;height:100vh;overflow:hidden;
 .card h1{margin:0 0 14px;font-size:22px;color:#0f172a}
 .card h2{margin:18px 0 8px;font-size:16px;color:#0f172a}
 .card .hint{color:#64748b}
-input[type=search],.form-grid input{border:1px solid #cbd5e1;border-radius:8px;
+.form-grid input{border:1px solid #cbd5e1;border-radius:8px;
   padding:10px 12px;font-size:15px;color:#1f2937;background:#f8fafc}
-input[type=search]{width:100%;max-width:480px;margin-bottom:14px}
 input:focus{outline:2px solid #2563eb;border-color:#2563eb;background:#fff}
 table{width:100%;border-collapse:collapse;font-size:15px}
 thead th{background:#f1f5f9;color:#475569;text-align:left;padding:10px 12px;
@@ -710,3 +709,80 @@ body[data-theme="dark"] .hm-bar.hm-zero{fill:#334155}
 body[data-theme="dark"] .hm-chip{background:#0f172a;border-color:#334155;color:#cbd5e1}
 body[data-theme="dark"] .hm-chip b{color:#93c5fd}
 body[data-theme="dark"] .hm-vazio{color:#64748b}
+
+/* ---- demonstração somente leitura ---- */
+/* O servidor recusa toda escrita da sessão de demonstração (403). Os botões
+   continuam visíveis: o JS intercepta o clique e explica o que a ação faria.
+   Esconder o botão esvaziaria a demonstração do fluxo. */
+.aviso-demo {
+  margin: 0 0 10px;
+  padding: 9px 14px;
+  border: 1px solid #93c5fd;
+  background: #eff6ff;
+  border-radius: 10px;
+  font-size: 13px;
+  color: #1e3a8a;
+}
+
+/* "x" próprio no campo de busca (o nativo do type=search some no Firefox). */
+.fc-busca-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.fc-busca-campo .fc-busca-input { padding-right: 38px; }
+.fc-busca-limpar {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.fc-busca-limpar:hover { background: #cbd5e1; color: #1e293b; }
+.fc-busca-limpar.hidden { display: none; }
+
+
+/* Acesso administrativo na barra lateral: mesma posição do acesso real
+   (rodapé da sidebar), sem disputar espaço com o conteúdo da consulta. */
+.sidebar-admin-link{
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  min-height:36px;margin-top:8px;padding:7px 10px;
+  border:1px solid rgba(255,255,255,.14);border-radius:10px;
+  color:#dbe4f0;font-size:12px;font-weight:800;text-decoration:none;
+  transition:border-color .15s,background .15s,color .15s;
+}
+.sidebar-admin-link svg{width:14px;height:14px;flex:none}
+.sidebar-admin-link:hover{border-color:rgba(147,197,253,.55);background:rgba(37,99,235,.12);color:#fff}
+.sidebar-admin-link:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
+
+/* Perfis de demonstração no rodapé da sidebar do /admin: o bloco substitui
+   o convite de login e o pedido de acesso enquanto não há sessão. */
+.demo-side{margin-top:2px}
+.demo-side-kicker{display:block;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#93c5fd}
+.demo-side-title{margin-top:2px;font-size:13px;font-weight:800;color:#e2e8f0}
+.demo-side-nota{margin:2px 0 0;font-size:10.5px;line-height:1.45;color:#94a3b8}
+.demo-side-btn{
+  width:100%;margin-top:8px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;
+  padding:7px 10px;border:1px solid rgba(255,255,255,.14);border-radius:10px;
+  background:transparent;color:#dbe4f0;font:inherit;text-align:left;cursor:pointer;
+  transition:border-color .15s,background .15s;
+}
+.demo-side-btn:hover{border-color:rgba(147,197,253,.55);background:rgba(37,99,235,.12)}
+.demo-side-btn:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
+.demo-side-btn[disabled]{opacity:.6;cursor:progress}
+.demo-side-btn--primary{background:#2563eb;border-color:#2563eb;color:#fff}
+.demo-side-btn--primary:hover{background:#1d4ed8;border-color:#1d4ed8}
+.demo-side-btn-top{font-size:12px;font-weight:800;line-height:1.25}
+.demo-side-btn-sub{font-size:10.5px;font-weight:600;line-height:1.25;opacity:.8}
+.demo-side-status{margin:6px 0 0;font-size:10.5px;color:#fca5a5;line-height:1.4}
+.demo-side-status:empty{display:none}
+.demo-side-rodape{margin-top:7px;font-size:10.5px;color:#94a3b8;text-align:center}
+.demo-side-rodape a{color:#93c5fd;font-weight:700}

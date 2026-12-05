@@ -72,10 +72,10 @@ navegador servir a versão velha — e o teste manual concluir que "não funcion
   com o conteúdo entregue; HTML nunca é cacheado, porque é ele que carrega a versão
   nova.
 
-## De onde vem o 94
+## De onde vem o 97
 
-**94 é `Ran − skipped`, não a contagem de métodos no disco.** Quem conta
-`def test_` na árvore chega a **98** — e é aí que o número anunciado no currículo
+**97 é `Ran − skipped`, não a contagem de métodos no disco.** Quem conta
+`def test_` na árvore chega a **101** — e é aí que o número anunciado no currículo
 parece não fechar.
 
 A diferença não é código morto: são as duas classes que existem para provar a
@@ -87,28 +87,28 @@ configuração oposta, e elas nunca rodam junto com o resto.
 | `TestAdminPorAllowlist` | 2 | `SIMULACAO_AUTO_APROVAR=1` | a classe inteira é pulada |
 
 E aí entra a contabilidade do `unittest`: **classe pulada no `setUpClass` vira um
-objeto só**, não três nem dois. Por isso o rodapé imprime `Ran 95` numa perna e
-`Ran 96` na outra — nunca 98 —, e é `Ran − skipped` que fecha em 94.
+objeto só**, não três nem dois. Por isso o rodapé imprime `Ran 98` numa perna e
+`Ran 99` na outra — nunca 101 —, e é `Ran − skipped` que fecha em 97.
 
-Medido no run do commit `0e8f19e` (`gh run list --commit 0e8f19e`):
+Medido nas três pernas em 03/12/2026:
 
 | Perna | objetos (`Ran`) | `skipped` | rodando |
 | :--- | ---: | ---: | ---: |
-| modo 1 + `ADMIN_EMAILS` | 95 | 1 | **94** |
-| modo 1 sem `ADMIN_EMAILS` | 95 | 2 | 93 |
-| modo 0 + `ADMIN_EMAILS` | 96 | 2 | **94** |
+| modo 1 + `ADMIN_EMAILS` | 98 | 1 | **97** |
+| modo 1 sem `ADMIN_EMAILS` | 98 | 2 | 96 |
+| modo 0 + `ADMIN_EMAILS` | 99 | 2 | **97** |
 
-Conta fechada: no modo 1, 98 métodos menos os três de `TestSomenteLeitura`, que a
-classe pulada absorve num objeto (95 objetos), menos esse objeto pulado = 94. No
-modo 0 são os dois de `TestAdminPorAllowlist` absorvidos (96 objetos), menos dois
-pulados — a classe e o caso que exige a flag em 1 — = 94. Ou seja: o "4 de
-diferença" até 98 não é o mesmo 4 nas duas pernas.
+Conta fechada: no modo 1, 101 métodos menos os três de `TestSomenteLeitura`, que a
+classe pulada absorve num objeto (98 objetos), menos esse objeto pulado = 97. No
+modo 0 são os dois de `TestAdminPorAllowlist` absorvidos (99 objetos), menos dois
+pulados — a classe e o caso que exige a flag em 1 — = 97. Ou seja: o "4 de
+diferença" até 101 não é o mesmo 4 nas duas pernas.
 
-**Regra prática:** o número publicável é **94** e ele só sai de `Ran − skipped`.
-`grep -c 'def test_'` dá 98 e não serve para conferir CV, README nem cartilha: a
+**Regra prática:** o número publicável é **97** e ele só sai de `Ran − skipped`.
+`grep -c 'def test_'` dá 101 e não serve para conferir CV, README nem cartilha: a
 fonte é `scripts/contagens.json`, remedida pelo `medir-modos-testes.sh`. Este
 arquivo entra na varredura do `conferir-contagens.py`, então qualquer número
-seguido de "casos" aqui tem de ser 94.
+seguido de "casos" aqui tem de ser 97.
 
 ## Conferência de contagens
 
@@ -119,7 +119,7 @@ fumaça, o PDF da cartilha e os rótulos do `medir-modos-testes.sh`, e falha qua
 discordam. Na mesma passada ele confere os **links de documentação**: todo link
 relativo em `.md` e `.html` versionado — `href`, `src` e `[texto](alvo)` — tem de
 apontar para alvo existente e, quando mira um `.md` com âncora, para um título que
-gere aquela âncora. Renomear a seção *De onde vem o 94*, uma captura que o README
+gere aquela âncora. Renomear a seção *De onde vem o 97*, uma captura que o README
 mostra ou o `admin.js` que o `frontend` carrega reprova o CI em vez de deixar o link
 apontando para o vazio. `--medir` roda a suíte nas três pernas em vez de confiar no
 que está

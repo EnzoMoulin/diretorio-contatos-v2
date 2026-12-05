@@ -259,6 +259,7 @@ class TestBootComTrilhaDeDemonstracao(unittest.TestCase):
     def test_banco_novo_ganha_trilha_e_boot_seguinte_nao_duplica(self):
         with tempfile.TemporaryDirectory() as pasta:
             antigo, app.DB = app.DB, pathlib.Path(pasta) / "contatos.db"
+            antigo_demo, app.DEMO_LOGIN = app.DEMO_LOGIN, True
             try:
                 app._CONT.clear()
                 app.init_db()
@@ -272,7 +273,9 @@ class TestBootComTrilhaDeDemonstracao(unittest.TestCase):
                     ).fetchone()[0]
                 finally:
                     con.close()
-                self.assertEqual(demo, 32, "banco novo precisa nascer com a trilha")
+                # 32 da trilha fictícia + 2 pedidos do demo (Marina e Rafael),
+                # que também entram no registro com a marca de demonstração.
+                self.assertEqual(demo, 34, "banco novo precisa nascer com a trilha")
                 self.assertEqual(init, 1)
 
                 app.init_db()  # restart sem disco: o mesmo arquivo, de novo
@@ -283,9 +286,10 @@ class TestBootComTrilhaDeDemonstracao(unittest.TestCase):
                         (app.MARCA_DEMO,)).fetchone()[0]
                 finally:
                     con.close()
-                self.assertEqual(demo2, 32, "trilha de demonstração não duplica")
+                self.assertEqual(demo2, 34, "trilha de demonstração não duplica")
             finally:
                 app.DB = antigo
+                app.DEMO_LOGIN = antigo_demo
                 app._CONT.clear()
 
 

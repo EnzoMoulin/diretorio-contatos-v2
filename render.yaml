@@ -13,6 +13,10 @@ services:
         value: 0
       - key: LOCAL_LOGIN
         value: 0
+      # Sessão de demonstração somente leitura: o botão do modal entra como
+      # admin e o servidor recusa qualquer escrita (403).
+      - key: DEMO_LOGIN
+        value: 1
       - key: SIMULACAO_AUTO_APROVAR
         value: 0
       # E-mail Google que vira admin no primeiro login. Sem ela ninguém é admin.

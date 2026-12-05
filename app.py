@@ -135,6 +135,10 @@ INTRANET_ONLY = os.environ.get("INTRANET_ONLY", "1") == "1"
 # Login local (usuário/senha) é porta de desenvolvimento e testes.
 # Produção usa só Google: rode com LOCAL_LOGIN=0.
 LOCAL_LOGIN = os.environ.get("LOCAL_LOGIN", "1") == "1"
+# Sessão de demonstração (somente leitura) para o portfólio: entra como admin,
+# enxerga tudo e leva 403 em qualquer escrita. Desligada por padrão; o
+# render.yaml liga no demo público.
+DEMO_LOGIN = os.environ.get("DEMO_LOGIN", "0") == "1"
 
 GOOGLE_TEST_EMAILS = {
     e.strip().lower()
@@ -315,7 +319,8 @@ CREATE TABLE IF NOT EXISTS usuarios (
     id INTEGER PRIMARY KEY AUTOINCREMENT, usuario TEXT NOT NULL UNIQUE,
     senha_sha256 TEXT NOT NULL, aprovado INTEGER NOT NULL DEFAULT 1,
     admin INTEGER NOT NULL DEFAULT 0,
-    email TEXT NOT NULL DEFAULT '');  -- compatível com USUARIOS.EMAIL
+    email TEXT NOT NULL DEFAULT '',
+    demo INTEGER NOT NULL DEFAULT 0);  -- sessão de demonstração (leitura)
 CREATE TABLE IF NOT EXISTS notificacoes (
     id INTEGER PRIMARY KEY AUTOINCREMENT, usuario_id INTEGER NOT NULL,
     tipo TEXT NOT NULL DEFAULT 'info', texto TEXT NOT NULL DEFAULT '',
@@ -1110,6 +1115,101 @@ def _historico_demonstracao(con):
     return n
 
 
+def _seed_demonstracao(con):
+    """Cria os três perfis e o conteúdo do demo (idempotente, só no boot).
+
+    O banco do demo nasce vazio; esta é a única carga que não vem do seed
+    institucional. Tudo fica marcado com `demo=1` e `MARCA_DEMO`, e cada
+    inserção confere a chave antes para o boot seguinte não duplicar nada.
+    """
+    if not DEMO_LOGIN:
+        return
+    com = con.execute("SELECT id FROM comarcas WHERE nome='Vitória' LIMIT 1").fetchone()
+    com_id = com["id"] if com else None
+    un = None
+    if com_id:
+        # A base mascarada usa "Secretaria Inteligente – Cíveis" (o seed
+        # antigo tinha "1ª Vara Cível"); o LIKE acha a unidade real de Vitória
+        # sem fixar nomenclatura que muda entre as duas cargas.
+        un = con.execute(
+            "SELECT u.id, u.nome FROM unidades u JOIN foruns f ON f.id=u.forum_id"
+            " WHERE f.comarca_id=? AND u.nome LIKE '%Cíveis%' ORDER BY u.id LIMIT 1",
+            (com_id,)).fetchone()
+    un_id = un["id"] if un else None
+    un_nome = un["nome"] if un else "unidade"
+
+    def garantir(usuario, admin, email):
+        row = con.execute(
+            "SELECT id, demo FROM usuarios WHERE usuario=?", (usuario,)).fetchone()
+        if row and not row["demo"]:
+            return None  # nome ocupado por conta real: não sequestra
+        if row:
+            con.execute(
+                "UPDATE usuarios SET admin=?, email=?, aprovado=1, ativo=1, demo=1"
+                " WHERE id=?", (admin, email, row["id"]))
+            return row["id"]
+        con.execute(
+            "INSERT INTO usuarios (usuario, senha_sha256, aprovado, admin, email,"
+            " ativo, demo) VALUES (?, '', 1, ?, ?, 1, 1)",
+            (usuario, admin, email))
+        return con.execute("SELECT last_insert_rowid()").fetchone()[0]
+
+    admin_id = garantir("demo-admin", 1, "demo-admin@" + DOMINIO_INSTITUCIONAL)
+    gestor_id = garantir("demo-gestor", 0, "demo-gestor@" + DOMINIO_INSTITUCIONAL)
+    garantir("demo-visitante", 0, "demo-visitante@" + DOMINIO_INSTITUCIONAL)
+    if gestor_id and com_id:
+        con.execute(
+            "INSERT OR IGNORE INTO acessos (usuario_id, nivel, alvo_id)"
+            " VALUES (?, 'comarca', ?)", (gestor_id, com_id))
+
+    def pedido(nome, email, usuario, nivel, alvo_id, motivo, quando):
+        if con.execute(
+                "SELECT 1 FROM pedidos WHERE email=? AND status='pendente'",
+                (email,)).fetchone():
+            return
+        con.execute(
+            "INSERT INTO pedidos (nome, email, usuario_desejado, motivo, comarca_id,"
+            " nivel, alvo_id, status, criado_em)"
+            " VALUES (?,?,?,?,?,?,?, 'pendente', ?)",
+            (nome, email, usuario, motivo, com_id, nivel, alvo_id, quando))
+        detalhe = "Demonstração: solicitação de %s (%s)" % (nome, email)
+        if not con.execute(
+                "SELECT 1 FROM historico WHERE detalhe=? LIMIT 1",
+                (detalhe,)).fetchone():
+            con.execute(
+                "INSERT INTO historico (acao, detalhe, autor_nome, data)"
+                " VALUES ('pedido', ?, ?, ?)", (detalhe, MARCA_DEMO, quando))
+
+    agora = time.time()
+    pedido("Marina Alves", "marina.alves@exemplo.jus.br", "marina.alves",
+           "comarca", com_id,
+           "Demonstração: gestão da comarca de Vitória.",
+           time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(agora - 2 * 3600)))
+    pedido("Rafael Gomes", "rafael.gomes@exemplo.jus.br", "rafael.gomes",
+           "unidade", un_id,
+           "Demonstração: atualização dos ramais da %s." % un_nome,
+           time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(agora - 26 * 3600)))
+
+    def notif(uid, tipo, texto):
+        if not uid:
+            return
+        if not con.execute(
+                "SELECT 1 FROM notificacoes WHERE usuario_id=? AND texto=? LIMIT 1",
+                (uid, texto)).fetchone():
+            notify(con, uid, tipo, texto)
+
+    for uid in (gestor_id, admin_id):
+        notif(uid, "pedido", "Nova solicitação: Marina Alves — comarca de Vitória.")
+        notif(uid, "pedido", "Nova solicitação: Rafael Gomes — %s." % un_nome)
+    if gestor_id:
+        notif(gestor_id, "info",
+              "3 contatos do seu escopo foram atualizados nesta semana.")
+        notif(gestor_id, "info",
+              "Revisão semestral: 12 contatos do seu escopo nunca foram conferidos.")
+        notif(gestor_id, "info",
+              "Seu acesso à comarca de Vitória foi liberado.")
+
+
 def init_db():
     con = get_db()
     tabelas = {r["name"] for r in con.execute(
@@ -1135,6 +1235,7 @@ def init_db():
         ("pedidos", "motivo_recusa", "ALTER TABLE pedidos ADD COLUMN motivo_recusa TEXT NOT NULL DEFAULT ''"),
         ("usuarios", "ultimo_login", "ALTER TABLE usuarios ADD COLUMN ultimo_login TEXT NOT NULL DEFAULT ''"),
         ("usuarios", "ativo", "ALTER TABLE usuarios ADD COLUMN ativo INTEGER NOT NULL DEFAULT 1"),
+        ("usuarios", "demo", "ALTER TABLE usuarios ADD COLUMN demo INTEGER NOT NULL DEFAULT 0"),
         ("pedidos", "usuario_id", "ALTER TABLE pedidos ADD COLUMN usuario_id INTEGER"),
         ("historico", "usuario_id", "ALTER TABLE historico ADD COLUMN usuario_id INTEGER REFERENCES usuarios(id)"),
         ("historico", "autor_nome", "ALTER TABLE historico ADD COLUMN autor_nome TEXT NOT NULL DEFAULT ''"),
@@ -1187,16 +1288,21 @@ def init_db():
                 " VALUES (?,?,?,?,?,?)",
                 (novo_id(con, "contatos", "C"), sets[key_s], nome, cargo, tel, mail))
     if n == 0:
-        con.execute(
-            "INSERT INTO usuarios (usuario, senha_sha256, aprovado, admin, email)"
-            " VALUES (?,?,1,1,?) ON CONFLICT(usuario) DO NOTHING",
-            ("admin", gerar_hash("admin123"), "admin@" + DOMINIO_INSTITUCIONAL))
+        # A conta local só nasce onde o login local existe: no demo público
+        # (LOCAL_LOGIN=0) ela aparecia na aba Usuários como administradora que
+        # nunca acessou e não tinha como entrar.
+        if LOCAL_LOGIN:
+            con.execute(
+                "INSERT INTO usuarios (usuario, senha_sha256, aprovado, admin, email)"
+                " VALUES (?,?,1,1,?) ON CONFLICT(usuario) DO NOTHING",
+                ("admin", gerar_hash("admin123"), "admin@" + DOMINIO_INSTITUCIONAL))
         con.execute(
             "INSERT INTO historico (acao, detalhe) VALUES (?,?)",
             ("init", "base inicial criada com dados fictícios"))
         # Banco acabou de nascer: o gráfico mensal ganha a trilha de demonstração
         # em vez de abrir zerado (no demo público o banco renasce a cada boot).
         _historico_demonstracao(con)
+    _seed_demonstracao(con)
     init_fts(con)
     con.commit()
     con.close()
@@ -1315,6 +1421,19 @@ class Handler(BaseHTTPRequestHandler):
     def _uid(self):
         tok = self.headers.get("X-Admin-Token") or self._cookie("tc_session") or ""
         return SESSIONS.get(tok)
+
+    def _bloqueio_demo(self):
+        """True quando a sessão é da demonstração (somente leitura)."""
+        uid = self._uid()
+        if not uid:
+            return False
+        con = get_db()
+        try:
+            row = con.execute(
+                "SELECT demo FROM usuarios WHERE id=?", (uid,)).fetchone()
+            return bool(row and row["demo"])
+        finally:
+            con.close()
 
     def _https(self):
         """True quando a requisição chegou por HTTPS (proxy do Render)."""
@@ -1442,6 +1561,9 @@ class Handler(BaseHTTPRequestHandler):
             # para um seed lento não ser lido como serviço morto (que reinicia e
             # recria o banco efêmero).
             return self._json({"status": "ok"})
+        if u.path == "/api/config":
+            # O front descobre se o botão de demonstração deve existir.
+            return self._json({"demo_login": DEMO_LOGIN})
         if u.path in ("/", "/public.html"):
             return self._static("public.html", "text/html; charset=utf-8")
         if u.path == "/admin":
@@ -1889,7 +2011,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not uid:
                     return self._json({"erro": "não autenticado"}, 403)
                 row = con.execute(
-                    "SELECT id, usuario, email, admin, ativo FROM usuarios WHERE id=?",
+                    "SELECT id, usuario, email, admin, ativo, demo FROM usuarios WHERE id=?",
                     (uid,)).fetchone()
                 if not row or not row["ativo"]:
                     return self._json({"erro": "não autenticado"}, 403)
@@ -1902,6 +2024,25 @@ class Handler(BaseHTTPRequestHandler):
                 # A interface usa isto para não prometer aprovação automática
                 # quando o ambiente é somente leitura (demo público).
                 me["aprovacao_automatica"] = SIMULACAO_AUTO_APROVAR
+                rotulo = "Visitante · sem escopo"
+                if row["admin"]:
+                    rotulo = "Administrador · todos os locais"
+                elif isinstance(esc, list) and esc:
+                    mapa = {"comarca": "comarcas", "forum": "foruns",
+                            "unidade": "unidades", "setor": "setores"}
+                    nomes = []
+                    for a in esc:
+                        tabela = mapa.get(str(a.get("nivel") or ""))
+                        if not tabela:
+                            continue
+                        t = con.execute(
+                            "SELECT nome FROM %s WHERE id=?" % tabela,
+                            (a.get("alvo_id"),)).fetchone()
+                        if t and t["nome"] not in nomes:
+                            nomes.append(t["nome"])
+                    if nomes:
+                        rotulo = "Gestor · " + ", ".join(nomes[:3])
+                me["perfil_rotulo"] = rotulo
                 return self._json(me)
             if u.path == "/api/pedidos":
                 uid = self._uid()
@@ -1944,6 +2085,50 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(b'{"ok": true}')
             return
+        if u.path == "/api/demo-login":
+            if not DEMO_LOGIN:
+                return self._json({"erro": "não encontrado"}, 404)
+            q = urllib.parse.parse_qs(u.query)
+            perfil = (q.get("perfil") or ["admin"])[0].strip().lower()
+            contas = {"admin": ("demo-admin", 1), "gestor": ("demo-gestor", 0),
+                      "visitante": ("demo-visitante", 0)}
+            if perfil not in contas:
+                return self._json({"erro": "perfil inválido"}, 400)
+            usuario, conta_admin = contas[perfil]
+            con = get_db()
+            row = con.execute(
+                "SELECT * FROM usuarios WHERE usuario=?", (usuario,)).fetchone()
+            if row is None:
+                con.execute(
+                    "INSERT INTO usuarios (usuario, senha_sha256, aprovado, admin,"
+                    " email, ativo, demo) VALUES (?, '', 1, ?, ?, 1, 1)",
+                    (usuario, conta_admin, usuario + "@" + DOMINIO_INSTITUCIONAL))
+                con.commit()
+                row = con.execute(
+                    "SELECT * FROM usuarios WHERE usuario=?", (usuario,)).fetchone()
+            elif not row["demo"]:
+                con.close()
+                return self._json(
+                    {"erro": "nome '%s' já está em uso" % usuario}, 409)
+            else:
+                con.execute(
+                    "UPDATE usuarios SET admin=?, aprovado=1, ativo=1 WHERE id=?",
+                    (conta_admin, row["id"]))
+            if perfil == "gestor":
+                com = con.execute(
+                    "SELECT id FROM comarcas WHERE nome='Vitória' LIMIT 1").fetchone()
+                if com:
+                    con.execute(
+                        "INSERT OR IGNORE INTO acessos (usuario_id, nivel, alvo_id)"
+                        " VALUES (?, 'comarca', ?)", (row["id"], com["id"]))
+            con.execute(
+                "UPDATE usuarios SET ultimo_login=datetime('now') WHERE id=?",
+                (row["id"],))
+            con.commit()
+            con.close()
+            tok = secrets.token_hex(16)
+            SESSIONS[tok] = row["id"]
+            return self._json({"token": tok, "perfil": perfil})
         if u.path == "/api/login":
             if not LOCAL_LOGIN:
                 return self._json({"erro": "não encontrado"}, 404)
@@ -1968,6 +2153,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"token": tok})
             con.close()
             return self._json({"erro": "credenciais inválidas ou acesso não aprovado"}, 401)
+        if self._bloqueio_demo():
+            return self._json(
+                {"erro": "modo demonstração: somente leitura"}, 403)
         if u.path == "/api/pedidos":
             data = self._body()
             uid_post = self._uid()
@@ -2416,6 +2604,9 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_error(404)
 
     def do_DELETE(self):
+        if self._bloqueio_demo():
+            return self._json(
+                {"erro": "modo demonstração: somente leitura"}, 403)
         parts = urllib.parse.urlparse(self.path).path.rstrip("/").split("/")
         if len(parts) == 4 and parts[1] == "api" and parts[2] == "uteis":
             uid = self._uid()

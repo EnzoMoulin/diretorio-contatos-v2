@@ -26,6 +26,8 @@ jobs:
       # lê a flag do próprio ambiente, não do processo que está servindo.
       SIMULACAO_AUTO_APROVAR: ${{ matrix.modo }}
       ADMIN_EMAILS: "dono@exemplo.jus.br"
+      # A perna 0 testa a sessão de demonstração (leitura) além do visitante.
+      DEMO_LOGIN: "1"
     steps:
       - uses: actions/checkout@v4
       - name: Conferir o hash do screencast

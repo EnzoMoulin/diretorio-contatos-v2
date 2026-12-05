@@ -6,6 +6,7 @@
 const $ = id => document.getElementById(id);
 let token = localStorage.getItem('contatos-token') || '';
 let me = null;            // {id, usuario, admin, escopo: 'all' | [{nivel, alvo_id}]}
+let demoLogin = false;    // /api/config respondeu demo_login: mostra o portão na página
 const pedPendentes = new Set(); // alvo_id com pedido aguardando aprovação (o card mostra "Pedido pendente")
 let H = { comarcas: [], uteis: [] };  // espelho de /api/hierarquia
 let estado = { comarcaId: '', forumId: '', noId: '' };
@@ -95,6 +96,9 @@ const VIEWS = ['consulta', 'dashboard', 'solicitacoes', 'meus-pedidos', 'usuario
 function mostrarConsulta() {
   VIEWS.forEach(v => { const s = $('view-' + v); if (s) s.classList.add('hidden'); });
   $('view-consulta').classList.remove('hidden');
+  // A view que escondia o mapa pode ter deixado o contêiner com 0×0: sem este
+  // aviso o Leaflet desenha pela metade até um F5.
+  invalidarMapa();
 }
 function marcarMenu(v) {
   document.querySelectorAll('.menu-item[data-view]').forEach(b => {
@@ -138,9 +142,19 @@ function fmtTipoNo(tipo) {
   const mapa = { UNIDADE: 'Unidade', SECRETARIA: 'Secretaria', VARA: 'Vara',
     JUIZADO: 'Juizado', SETOR: 'Setor', GABINETE: 'Gabinete',
     ASSESSORIA: 'Assessoria', SALAAUDIENCIA: 'Sala de audiência',
+    SECAO: 'Seção', COMISSAO: 'Comissão', COORDENADORIA: 'Coordenadoria',
+    ESCOLA: 'Escola', OUVIDORIA: 'Ouvidoria', ORGAO: 'Órgão',
     GENERICO: 'Unidade organizacional' };
-  return mapa[String(tipo || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase()] ||
-    String(tipo || 'Unidade organizacional');
+  const bruto = String(tipo || '').trim();
+  if (!bruto) return 'Unidade organizacional';
+  const chave = bruto.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  if (mapa[chave]) return mapa[chave];
+  // Tipo novo no seed não pode cair na tela em CAIXA ALTA: o rótulo é texto
+  // de interface, não o dado.
+  const minus = { de: 1, da: 1, do: 1, das: 1, dos: 1, e: 1 };
+  return bruto.toLocaleLowerCase('pt-BR').split(/\s+/).map((palavra, i) =>
+    (i && minus[palavra]) ? palavra
+      : palavra.charAt(0).toLocaleUpperCase('pt-BR') + palavra.slice(1)).join(' ');
 }
 function fmtValor(tipo, valor) {
   const t = String(tipo || '').toUpperCase();
@@ -251,7 +265,7 @@ function linhaFavorito(k, f) {
       (externo ? 'target="_blank" rel="noopener noreferrer"' : '') + '>' + esc(valor) + '</a>'
     : '<span class="fc-contato-valor">' + esc(valor) + '</span>';
   return '<article class="fc-contato">' +
-    '<div class="fc-contato-main"><span class="fc-contato-tipo">' + esc(tipo) + '</span><h4>' + esc(f.nome || valor) + '</h4></div>' +
+    '<div class="fc-contato-main"><h4>' + esc(f.nome || valor) + '</h4><span class="fc-contato-tipo">' + esc(tipo) + '</span></div>' +
     '<div class="fc-contato-side">' + valorHtml +
     '<div class="fc-contato-actions">' +
     '<button type="button" class="fc-icon-btn fc-copy-btn" data-copy-value="' + esc(valor) +
@@ -489,6 +503,12 @@ function encontrarPai(lista, id, pai) {
 }
 
 /* ---- cobertura por escopo ('all' ou [{nivel, alvo_id}]) ---- */
+function podeEditar() {
+  // No demo os botões de escrita continuam visíveis: o clique é interceptado
+  // no JS e explica o que a ação faria no sistema real. O servidor também
+  // recusa a escrita (403) — a tela não promete o que não acontece.
+  return logado();
+}
 function cobre(nivel, id) {
   if (!logado()) return false;
   if (me.escopo === 'all') return true;
@@ -538,11 +558,6 @@ function solBtn(nivel, id) {
     '" data-id="' + esc(id) + '">Solicitar este local</button>';
   return '<button type="button" class="fc-access" data-sol="' + esc(nivel) +
     '" data-id="' + esc(id) + '">Solicitar acesso</button>';
-}
-function gestBtn(nivel, id) {
-  if (!logado() || !cobre(nivel, id)) return '';
-  return '<button type="button" class="fc-btn" data-goto="' + esc(nivel) +
-    '" data-id="' + esc(id) + '">Ir para gestão</button>';
 }
 
 /* ---- breadcrumb ---- */
@@ -628,7 +643,7 @@ function contatosCards(contatos, ctxOk) {
       (c.fonte ? ' data-fonte="' + esc(c.fonte) + '"' : '') +
       (c.vigente_desde ? ' data-vigente-desde="' + esc(c.vigente_desde) + '"' : '') +
       (c.conferido_em ? ' data-conferido-em="' + esc(c.conferido_em) + '" data-conferido-por="' + esc(c.conferido_por || '') + '"' : '') + '>' +
-      '<div class="fc-contato-main"><span class="fc-contato-tipo">' + esc(tipo) + '</span>' + descricaoHtml + observacaoHtml + htmlVigencia(c) + '</div>' +
+      '<div class="fc-contato-main">' + descricaoHtml + '<span class="fc-contato-tipo">' + esc(tipo) + '</span>' + observacaoHtml + htmlVigencia(c) + '</div>' +
       '<div class="fc-contato-side">' + valorHtml + '<div class="fc-contato-actions">' + acoes + '</div></div></article>';
   }).join('') + '</div>';
 }
@@ -656,7 +671,7 @@ function cardNo(no) {
     '<div class="fc-card-head"><div><h4>' + esc(no.nome) + covMark(nivel, no.id) + '</h4></div></div>' +
     '<div class="fc-meta"><span class="fc-pill fc-pill-type">' + esc(tipo) + '</span>' +
     badgeQuantidade(qtdSetores(no.filhos || []), 'Setor', 'Setores') +
-    badgeQuantidade(no.qtdContatos, 'Contato', 'Contatos') + solBtn(nivel, no.id) + gestBtn(nivel, no.id) + '</div></div>';
+    badgeQuantidade(no.qtdContatos, 'Contato', 'Contatos') + solBtn(nivel, no.id) + '</div></div>';
 }
 function exportarCsvVisivel() {
   const host = document.getElementById("lista") || document;
@@ -938,7 +953,7 @@ function renderInicio() {
       badgeQuantidade(m.qtdForuns, 'Fórum', 'Fóruns') +
       badgeQuantidade(m.qtdUnidades, 'Unidade', 'Unidades') +
       badgeQuantidade(setores, 'Setor', 'Setores') +
-      badgeQuantidade(m.qtdContatos, 'Contato', 'Contatos') + solBtn('comarca', m.id) + gestBtn('comarca', m.id) + '</div></div>';
+      badgeQuantidade(m.qtdContatos, 'Contato', 'Contatos') + solBtn('comarca', m.id) + '</div></div>';
   }).join('');
   c.innerHTML = '<div class="fc-head"><div><h2 class="fc-title">Comarcas</h2>' +
     '<p class="fc-subtitle fc-subtitle--intro">Consulte a estrutura completa por Comarca, Fórum, Unidade e Setor. Selecione uma Comarca no mapa, no menu suspenso ou na lista abaixo.</p></div></div>' +
@@ -987,7 +1002,7 @@ function renderForuns() {
       '<div class="fc-card-head"><div><h3>' + esc(f.nome) + covMark('forum', f.id) + '</h3>' + linkEndereco(f.endereco) + '</div></div>' +
       '<div class="fc-meta">' + badgeQuantidade(f.qtdUnidades, 'Unidade', 'Unidades') +
       badgeQuantidade(qtdSetores(f.nos || []), 'Setor', 'Setores') +
-      badgeQuantidade(f.qtdContatos, 'Contato', 'Contatos') + solBtn('forum', f.id) + gestBtn('forum', f.id) + '</div></div>'
+      badgeQuantidade(f.qtdContatos, 'Contato', 'Contatos') + solBtn('forum', f.id) + '</div></div>'
     ).join('') + '</div>' + barraNavegacaoInferior('Comarcas');
   $('fc-back-home').onclick = renderInicio;
   $('fc-back-bottom').onclick = renderInicio;
@@ -1003,7 +1018,7 @@ function renderOrgao() {
   const m = comarcaAtual();
   if (!c || !m || !ehOrgao(m)) return;
   esconderCreate();
-  const ctxOk = cobre('comarca', m.id);
+  const ctxOk = podeEditar() && cobre('comarca', m.id);
   const resumo = resumoQuantidades([
     rotuloQuantidade(m.qtdUnidades, 'Unidade', 'Unidades'),
     rotuloQuantidade(qtdSetores(m.nos || []), 'Setor', 'Setores'),
@@ -1039,7 +1054,7 @@ function renderUteis() {
   esconderCreate();
   const uteis = H.uteis || [];
   // Telefones Úteis são globais (não têm escopo): só o administrador edita.
-  const podeGerir = logado() && !!(me && me.admin);
+  const podeGerir = podeEditar() && !!(me && me.admin);
   c.innerHTML = '<div class="fc-head"><div><h2 class="fc-title">Telefones Úteis</h2>' +
     '<p class="fc-subtitle">Canais de atendimento e serviços de apoio.</p></div>' +
     (podeGerir ? '<button type="button" class="btn-primary btn-novo" id="btn-novo-util">Novo contato</button>' : '') + '</div>' +
@@ -1047,8 +1062,8 @@ function renderUteis() {
       const href = hrefContato(u.tipo, u.valor);
       const valorHtml = href ? '<a class="fc-contato-valor" href="' + esc(href) + '">' + esc(u.valor) + '</a>'
         : '<span class="fc-contato-valor">' + esc(u.valor) + '</span>';
-      return '<article class="fc-contato" data-contato="' + esc(u.id) + '"><div class="fc-contato-main"><span class="fc-contato-tipo">' +
-        esc(fmtTipoContato(u.tipo)) + '</span><h4>' + esc(u.nome || u.valor) + '</h4></div>' +
+      return '<article class="fc-contato" data-contato="' + esc(u.id) + '"><div class="fc-contato-main"><h4>' + esc(u.nome || u.valor) + '</h4>' +
+        '<span class="fc-contato-tipo">' + esc(fmtTipoContato(u.tipo)) + '</span></div>' +
         '<div class="fc-contato-side">' + valorHtml +
         '<div class="fc-contato-actions"><button type="button" class="fc-icon-btn fc-copy-btn" data-copy-value="' + esc(u.valor) +
         '" data-copy-label="' + esc(fmtTipoContato(u.tipo)) + '" title="Copiar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>' +
@@ -1089,7 +1104,7 @@ function renderForum() {
   const m = comarcaAtual();
   if (!c || !f || !m) return;
   esconderCreate();
-  const ctxOk = cobre('forum', f.id);
+  const ctxOk = podeEditar() && cobre('forum', f.id);
   c.innerHTML = '<button type="button" class="fc-back" id="fc-back-comarca">← ' + esc(m.nome) + '</button>' +
     '<div class="fc-head"><div><h2 class="fc-title">' + esc(f.nome) + '</h2>' +
     breadcrumbHtml(m, f, null) + '</div></div>' +
@@ -1127,7 +1142,7 @@ function renderNo() {
   const tipo = fmtTipoNo(no.tipo);
   const tipoTela = String(no.tipo || '').toUpperCase() === 'SETOR' ? 'Setor' : 'Unidade';
   const nivelNo = tipoTela === 'Setor' ? 'setor' : 'unidade';
-  const ctxOk = cobre(nivelNo, no.id);
+  const ctxOk = podeEditar() && cobre(nivelNo, no.id);
   // Formulário de novo contato: mora dentro da seção "Contatos deste Setor" —
   // ele já foi um bloco fixo no topo do painel, e o clique no botão abria o
   // formulário lá em cima, longe de onde a pessoa clicou. Nasce fechado, para
@@ -1739,6 +1754,19 @@ function aplicarAvisoAcesso() {
 }
 
 /* ---- acesso: entrar / pedir / sair ---- */
+function aplicarPortao() {
+  const mostrar = demoLogin && !logado();
+  const bloco = $('demo-side');
+  if (bloco) bloco.classList.toggle('hidden', !mostrar);
+  // No demo o bloco ocupa o lugar do convite e do pedido de acesso: a
+  // demonstração não cria solicitação, e o login real vive no rodapé do bloco.
+  ['who-line', 'estado-hint', 'btn-pedir'].forEach(id => {
+    const el = $(id);
+    if (el) el.classList.toggle('hidden', mostrar);
+  });
+  const b = $('btn-entrar');
+  if (b) b.classList.toggle('hidden', logado() || mostrar);
+}
 async function refresh() {
   me = null;
   if (token) {
@@ -1746,6 +1774,9 @@ async function refresh() {
     if (r.ok) me = await r.json();
     else { token = ''; localStorage.removeItem('contatos-token'); }
   }
+  document.body.dataset.demo = me && me.demo ? '1' : '0';
+  const avDemo = $('aviso-demo');
+  if (avDemo) avDemo.classList.toggle('hidden', !(me && me.demo));
   const dentro = logado();
   await carregarPendentes();
   $('menu-dash').classList.toggle('hidden', !(dentro && me && me.admin));
@@ -1758,8 +1789,10 @@ async function refresh() {
   $('who-mail').classList.toggle('hidden', !dentro);
   if (dentro) $('who-mail').innerHTML = ICON_PESSOA + ' ' + esc(me.email || me.usuario);
   $('who-line').innerHTML = dentro ? ICON_PESSOA + ' ' + esc(me.usuario) : 'Sem acesso administrativo';
-  $('btn-entrar').classList.toggle('hidden', dentro);
-  $('btn-pedir').classList.toggle('hidden', dentro);
+  // O bloco da demonstração vive no rodapé da sidebar; some quando alguém
+  // entra e volta no logout. Sem demo_login ele nunca aparece.
+  aplicarPortao();
+  $('btn-pedir').classList.toggle('hidden', dentro || demoLogin);
   // Quem enxerga todos os locais não tem o que pedir: o botão da árvore só
   // faz sentido para escopo parcial — mesmo critério do botão por nó, que não
   // desenha "Solicitar acesso" quando `escopo === 'all'`.
@@ -1799,8 +1832,8 @@ async function refresh() {
         ? 'Visitante — ' + me.usuario + ' (' + (me.email || 'sem e-mail') + '). Solicite acesso ou locais.'
         : 'Logado como ' + me.usuario + ` (locais liberados: ${me.escopo.length}).`));
   $('profile-badge').innerHTML = dentro
-    ? ICON_PESSOA + ' ' + esc(me.usuario)
-    : '<i>●</i> Visitante';
+    ? ICON_PESSOA + ' ' + esc(me.perfil_rotulo || me.usuario)
+    : '<i>●</i> Consulta pública';
   // A lista de pedidos é da administração (o GET /api/pedidos é admin-only).
   // Pedir para quem não é admin devolvia 403 a cada carga da página — e o
   // console do visitante enchia com um erro que não é erro. O badge e a view
@@ -1826,11 +1859,6 @@ async function refresh() {
 }
 $('btn-entrar').onclick = () => { $('modal-login').classList.remove('hidden'); $('l-status').textContent = ''; };
 $('l-cancel').onclick = () => $('modal-login').classList.add('hidden');
-$('l-pedir').onclick = () => {
-  $('modal-login').classList.add('hidden');
-  sessionStorage.setItem('pedirAposLogin', 'cadastro');
-  location.href = '/oauth/login';
-};
 (function capturarTokenGoogle() {
   const m = (location.hash || '').match(/[#&]token=([A-Za-z0-9]+)/);
   if (m) {
@@ -2149,6 +2177,8 @@ async function carregarNotificacoes() {
     (n.lida ? '' : ` <button class="btn-ghost dark" data-nid="${n.id}">Marcar como lida</button>`) +
     `</li>`).join('') || '<li>Não há notificações.</li>';
   $('notif-count').textContent = r.nao_lidas ? r.nao_lidas : '';
+  const bt = $('btn-todas-lidas');
+  if (bt) bt.classList.toggle('hidden', !(r.nao_lidas > 0));
   document.querySelectorAll('#notifs [data-nid]').forEach(b => {
     b.onclick = async () => {
       await fetch('/api/notificacoes/lida', { method: 'POST', headers: auth(),
@@ -2285,6 +2315,8 @@ function renderPedidos(){
     ` <button class="btn-primary" data-id="${p.id}">aprovar</button>` +
     ` <button class="btn-ghost dark" data-rec="${p.id}">recusar</button></span></label></li>`
   ).join('') || `<li>${termo ? 'Nenhuma solicitação para este filtro.' : 'Nenhuma solicitação pendente.'}</li>`;
+  const barra = $('ped-lote-bar');
+  if (barra) barra.classList.toggle('hidden', pedidosCache.length === 0);
   if ($('ped-todas')) $('ped-todas').checked = false;
   pedAtualizarLote();
   document.querySelectorAll('#pedidos button').forEach(b => {
@@ -2587,17 +2619,90 @@ function desenharMensal(d) {
   alvo.append(card);
 }
 
+// O bloco da demonstração só aparece quando o servidor liga a flag: a mesma
+// tela serve ao demo público (somente leitura) e ao admin de verdade. Ele mora
+// no rodapé da sidebar, no mesmo lugar do acesso real — o modal ficou só com
+// o login Google.
+(async () => {
+  try {
+    const cfg = await (await fetch('/api/config')).json();
+    demoLogin = !!(cfg && cfg.demo_login);
+    aplicarPortao();
+  } catch (e) { /* servidor sem /api/config */ }
+})();
+async function entrarDemo(perfil, btn) {
+  btn.disabled = true;
+  $('l-status').textContent = '';
+  const gs = $('gate-status');
+  if (gs) gs.textContent = '';
+  try {
+    const r = await fetch('/api/demo-login?perfil=' + encodeURIComponent(perfil), { method: 'POST' });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.erro || 'demonstração indisponível');
+    token = d.token;
+    localStorage.setItem('contatos-token', token);
+    $('modal-login').classList.add('hidden');
+    await refresh();
+  } catch (e) {
+    $('l-status').textContent = e.message;
+    if (gs) gs.textContent = e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+$('btn-demo').onclick = () => entrarDemo('admin', $('btn-demo'));
+$('btn-demo-gestor').onclick = () => entrarDemo('gestor', $('btn-demo-gestor'));
+
+// No demo a escrita é recusada no servidor (403). Em vez de esconder o botão
+// — que esvaziaria a demonstração — o clique é interceptado na fase de captura
+// e explica o que a ação faria. O `stopImmediatePropagation` impede o handler
+// original de abrir formulário ou disparar fetch.
+const DEMO_ESCRITA = [
+  '#fc-novo', '#btn-novo-contato', '#btn-novo-util', '[data-gerais-novo]',
+  '[data-edit]', '[data-del]', '[data-conf]', '[data-conf-i]',
+  '#btn-todas-lidas', '#notifs [data-nid]', '#usuarios [data-usu]',
+  '#pedidos button', '#ped-aprovar-lote', '#btn-backup',
+  '[data-sol]', '[data-solloc]', '#btn-pedir', '#btn-pedir-locais',
+  '#aviso-pedir-locais', '#p-enviar'
+].join(',');
+function demoAcao(el) {
+  if (el.matches('#fc-novo, #btn-novo-contato, #btn-novo-util, [data-gerais-novo]')) return 'criar um contato';
+  if (el.matches('[data-edit]')) return 'editar este contato';
+  if (el.matches('[data-del]')) return 'excluir este contato';
+  if (el.matches('[data-conf]')) return 'marcar este contato como conferido';
+  if (el.matches('[data-conf-i]')) return 'reconfirmar este contato';
+  if (el.matches('[data-sol], [data-solloc], #btn-pedir, #btn-pedir-locais, #aviso-pedir-locais, #p-enviar')) return 'enviar uma solicitação de acesso';
+  if (el.matches('#btn-todas-lidas, #notifs [data-nid]')) return 'marcar notificações como lidas';
+  if (el.matches('#usuarios [data-usu]')) return 'ativar ou desativar um usuário';
+  if (el.matches('#pedidos button, #ped-aprovar-lote')) return 'aprovar ou recusar uma solicitação';
+  if (el.matches('#btn-backup')) return 'gerar um backup do banco';
+  return 'alterar dados';
+}
+document.addEventListener('click', function (e) {
+  if (!(me && me.demo)) return;
+  const el = e.target && e.target.closest ? e.target.closest(DEMO_ESCRITA) : null;
+  if (!el) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  mostrarToast('Modo demonstração: ' + demoAcao(el) + ' está desligado. No sistema real, a ação seria registrada no histórico.', 'warning');
+}, true);
 (async () => {
   vincularBuscaGlobal();
   vincularReconfirmar();
   await refresh();
   try {
-    if (sessionStorage.getItem('pedirAposLogin') && logado()) {
+    // Quem já enxerga todos os locais (admin) não tem o que pedir: se a flag
+    // sobrou de um login anterior, ela não pode abrir o formulário por cima do
+    // painel.
+    const ehAdmin = !!(me && (me.admin === 1 || me.escopo === 'all'));
+    if (sessionStorage.getItem('pedirAposLogin') && logado() && !ehAdmin) {
       sessionStorage.removeItem('pedirAposLogin');
       abrirPedidoNovo('cadastro');
+    } else if (ehAdmin) {
+      sessionStorage.removeItem('pedirAposLogin');
     }
     const pend = sessionStorage.getItem('pedirLocal');
-    if (pend && logado()) {
+    if (pend && logado() && !ehAdmin) {
       sessionStorage.removeItem('pedirLocal');
       const i = pend.indexOf(':');
       if (i > 0 && me && me.usuario) {
@@ -2686,4 +2791,24 @@ document.addEventListener("keydown", function(e){
     if (e.key === "Escape" && document.body.classList.contains("nav-open")) definir(false);
   });
   if (window.matchMedia) window.matchMedia("(max-width:" + BP + "px)").addEventListener("change", function(){ definir(false); });
+})();
+
+/* Botão de limpar a busca: o "x" nativo do type=search só existe no WebKit,
+   e o mesmo campo serve nas duas telas. */
+(function () {
+  var campo = document.getElementById('fc-busca'),
+      btn = document.getElementById('fc-busca-limpar');
+  if (!campo || !btn) return;
+  function sincronizar() { btn.classList.toggle('hidden', !campo.value); }
+  function limpar() {
+    campo.value = '';
+    campo.dispatchEvent(new Event('input', { bubbles: true }));
+    campo.focus();
+  }
+  campo.addEventListener('input', sincronizar);
+  campo.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && campo.value) limpar();
+  });
+  btn.addEventListener('click', limpar);
+  sincronizar();
 })();

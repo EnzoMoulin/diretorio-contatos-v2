@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
-<link rel="stylesheet" href="style.css?v=a51808c1">
+<link rel="stylesheet" href="style.css?v=56a06499">
 </head>
 <body>
 <div class="app-container">
@@ -47,6 +47,10 @@
     </nav>
     <div class="sidebar-footer">
       <div class="sidebar-user">Consulta Pública</div>
+      <a class="sidebar-admin-link" href="/admin" title="Área restrita: entrar como gestor ou administrador (demonstração somente leitura)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Acesso administrativo</span>
+      </a>
     </div>
   </aside>
   <main class="main-content" id="conteudo" tabindex="-1">
@@ -55,7 +59,7 @@
         <div>
           <h1 class="fc-title">Diretório de Contatos</h1>
         </div>
-        <span class="fc-profile"><i>●</i> Visitante</span>
+        <span class="fc-profile"><i>●</i> Consulta pública</span>
       </div>
       <div class="consulta-layout">
         <section id="consulta-mapa" aria-label="Mapa dos comarcas">
@@ -66,6 +70,7 @@
           <div class="fc-busca">
             <div class="fc-busca-campo">
               <input id="fc-busca" class="fc-busca-input" type="search" title="Buscar (atalho: /)" placeholder="Buscar contato, setor, unidade…" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="fc-busca-resultados">
+              <button type="button" id="fc-busca-limpar" class="fc-busca-limpar hidden" aria-label="Limpar busca" title="Limpar busca (Esc)">×</button>
               <div id="fc-busca-resultados" class="fc-busca-resultados" role="listbox" aria-label="Resultados da busca" hidden></div>
             </div>
           </div>
@@ -183,10 +188,15 @@
       </div>
       </div>
     </section>
-    <footer>Python stdlib + HTML/CSS/JS · Leaflet + GeoJSON público · dados mascarados</footer>
+    <footer>Python stdlib + HTML/CSS/JS · Leaflet + GeoJSON público · dados mascarados · <span id="demo-aviso" class="hidden">demonstração somente leitura · </span><a href="/admin" style="color:inherit;text-decoration:underline;text-underline-offset:2px">Acesso administrativo</a></footer>
   </main>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="public.js?v=153b37ed"></script>
+<script src="public.js?v=48ec8938"></script>
+<script>
+fetch('/api/config').then(function (r) { return r.json(); }).then(function (c) {
+  if (c && c.demo_login) document.getElementById('demo-aviso').classList.remove('hidden');
+}).catch(function () {});
+</script>
 </body>
 </html>
