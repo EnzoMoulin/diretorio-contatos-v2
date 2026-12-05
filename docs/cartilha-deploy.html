@@ -86,7 +86,7 @@
   <div class="sec-head"><span class="sec-num">01</span><h2>O que o deploy vai criar</h2></div>
   <div class="grid2">
     <div class="card"><h4>Página pública</h4><p><span class="mono">/</span> — consulta de comarcas, sede, telefones úteis e favoritos, sem login.</p></div>
-    <div class="card"><h4>Admin</h4><p><span class="mono">/admin</span> — só depois do login Google; gestão, solicitações, notificações e usuários.</p></div>
+    <div class="card"><h4>Admin</h4><p><span class="mono">/admin</span> — portão com os perfis de demonstração (<b>administrador</b> e <b>gestor</b>) e login Google para conta real; gestão, solicitações, notificações e usuários. Na consulta, o link <b>Acesso administrativo</b> fica no topo (ao lado de “Consulta pública”) e no rodapé.</p></div>
     <div class="card"><h4>Banco</h4><p><span class="mono">contatos.db</span> criado no primeiro boot e preenchido pelo seed mascarado.</p></div>
     <div class="card"><h4>Endereço</h4><p><span class="mono">https://diretorio-contatos-v2.onrender.com</span>, se o nome estiver livre.</p></div>
   </div>
@@ -228,7 +228,7 @@
     <tr><th style="width:30%">Verificação</th><th style="width:40%">Como</th><th>Esperado</th></tr>
     <tr><td>Página pública</td><td>abrir <span class="mono">/</span> em janela anônima</td><td>carrega sem login, com comarcas no mapa e na lista</td></tr>
     <tr><td>Saúde do serviço</td><td><span class="mono">/healthz</span> responde ao health check (200 sem tocar no banco)</td><td>status 200 no painel do Render</td></tr>
-    <tr><td>Admin bloqueado</td><td>abrir <span class="mono">/admin</span> sem login</td><td>não mostra gestão; oferece entrar com Google</td></tr>
+    <tr><td>Admin bloqueado</td><td>abrir <span class="mono">/admin</span> sem login</td><td>mostra o portão com os dois perfis de demonstração e o login Google; nenhuma tela de gestão</td></tr>
     <tr><td>Login Google</td><td>entrar com a conta da allowlist</td><td>volta autenticado e o menu mostra o papel de admin</td></tr>
     <tr><td>Login de terceiro</td><td>entrar com outra conta</td><td>entra como comum e só vê o que foi liberado</td></tr>
     <tr><td>Pedido de acesso</td><td>pedir acesso a uma comarca</td><td>pedido registrado; comportamento conforme decisão 2B</td></tr>
