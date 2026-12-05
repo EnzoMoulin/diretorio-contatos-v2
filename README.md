@@ -46,7 +46,7 @@ de **gestor de conteúdo**, com escopo de exemplo em Vitória). As duas sessões
 escolhido e o servidor recusa qualquer escrita (`403`) — é o caminho para avaliar o painel
 sem depender da aprovação do dono. O escopo de Vitória foi escolhido só para a demonstração:
 na operação, o gestor de conteúdo pode receber comarca, fórum/órgão, unidade ou setor.
-O rodapé da consulta também leva ao portão.
+Para quem for testar: na consulta, o link **Acesso administrativo** fica no topo, ao lado do selo “Consulta pública”, e também no rodapé — é por ali que se chega ao portão com os perfis **administrador** e **gestor**; o `/admin` também abre direto pela URL.
 
 [![Prévia do screencast: portão do demo, busca e ficha do contato](docs/img/screencast.gif)](docs/demo-fluxo.mp4)
 
@@ -369,7 +369,7 @@ checklist de validação estão na [cartilha de deploy](docs/cartilha-deploy.htm
 ## Como avaliar (2 minutos)
 1. Abra a [página pública](https://diretorio-contatos-v2.onrender.com/) (sem login): clique no mapa, use a busca, favorite e imprima um contato.
 2. Navegue comarca → fórum → unidade → setor: a consulta é o produto, e a árvore abre no nível que você clicar.
-3. O `/admin` exige login Google, mas a gestão (painel, solicitações, usuários, registro) é restrita ao dono, e o demo é **somente leitura**: um pedido de acesso fica pendente, esperando aprovação manual, como em produção. As telas de gestão — painel, solicitações com pedido pendente, registro de alterações, usuários — estão nas capturas do topo.
+3. Para o painel, clique em **Acesso administrativo** — no topo da consulta, ao lado de “Consulta pública”, ou no rodapé — e escolha **administrador** ou **gestor** no portão. O demo é **somente leitura**: a escrita fica desligada e cada botão explica o que faria; um pedido de acesso feito com conta Google real fica pendente, esperando aprovação manual, como em produção. As telas de gestão — painel, solicitações com pedido pendente, registro de alterações, usuários — estão nas capturas do topo.
 4. Quer ver o app em 41 segundos? O [screencast](#demonstração) e as capturas estão no topo do README. O arquivo é conferível: na raiz do repositório, `sha256sum -c docs/demo-fluxo.sha256` responde `docs/demo-fluxo.mp4: OK` — `SUCESSO` se o sistema estiver em português. Qualquer outra resposta significa que o arquivo não é o que foi gravado.
 5. Para ver o fluxo ao vivo (login, aprovação, edição com registro), me chame no LinkedIn ([linkedin.com/in/enzodadaltomoulin](https://linkedin.com/in/enzodadaltomoulin)).
 

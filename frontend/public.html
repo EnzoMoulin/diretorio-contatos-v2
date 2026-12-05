@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
-<link rel="stylesheet" href="style.css?v=2d47c553">
+<link rel="stylesheet" href="style.css?v=5f4174e2">
 </head>
 <body>
 <div class="app-container">
@@ -55,7 +55,13 @@
         <div>
           <h1 class="fc-title">Diretório de Contatos</h1>
         </div>
-        <span class="fc-profile"><i>●</i> Consulta pública</span>
+        <span class="fc-head-right">
+          <span class="fc-profile"><i>●</i> Consulta pública</span>
+          <a class="fc-admin-link" href="/admin" title="Área restrita: entrar como gestor ou administrador (demonstração somente leitura)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Acesso administrativo
+          </a>
+        </span>
       </div>
       <div class="consulta-layout">
         <section id="consulta-mapa" aria-label="Mapa dos comarcas">
