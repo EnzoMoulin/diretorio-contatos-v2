@@ -748,3 +748,55 @@ body[data-theme="dark"] .hm-vazio{color:#64748b}
 }
 .fc-busca-limpar:hover { background: #cbd5e1; color: #1e293b; }
 .fc-busca-limpar.hidden { display: none; }
+
+
+/* Portão da demonstração na própria página do /admin: os dois perfis ficam
+   acima da consulta, sem depender de abrir o modal. Só aparece com
+   DEMO_LOGIN=1 e sem sessão (o JS controla a classe `hidden`). */
+.gate{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(310px,405px);
+  gap:6px 28px;
+  align-items:center;
+  margin:0 0 14px;
+  padding:18px 22px 15px;
+  background:#fff;
+  border:1px solid #e2e8f0;
+  border-radius:16px;
+  box-shadow:0 12px 28px -18px rgba(15,23,42,.35);
+}
+.gate-copy h2{margin:2px 0 4px;font-size:19px;line-height:1.2;color:#0f172a}
+.gate-copy p{margin:0;max-width:54ch;font-size:13px;line-height:1.45;color:#475569}
+.gate-kicker{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#2563eb}
+.gate-acoes{display:grid;gap:8px}
+.gate-btn{
+  display:flex;flex-direction:column;align-items:flex-start;gap:1px;
+  width:100%;padding:10px 14px;border:1px solid #cbd5e1;border-radius:12px;
+  background:#fff;color:#0f172a;font:inherit;text-align:left;cursor:pointer;
+  transition:border-color .15s,box-shadow .15s,transform .15s;
+}
+.gate-btn:hover{border-color:#3b82f6;box-shadow:0 8px 18px -12px rgba(37,99,235,.6);transform:translateY(-1px)}
+.gate-btn:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.gate-btn-top{font-size:14px;font-weight:800}
+.gate-btn-sub{font-size:11.5px;opacity:.78}
+.gate-btn--primary{background:linear-gradient(135deg,#1e3a8a,#2563eb);border-color:#1e3a8a;color:#fff}
+.gate-btn--primary:hover{border-color:#1e3a8a}
+.gate-nota{grid-column:1/-1;margin:4px 0 0;font-size:11.5px;color:#64748b}
+.gate-status{grid-column:1/-1;margin:0;color:#b91c1c}
+.gate-status:empty{display:none}
+.gate-rodape{grid-column:1/-1;margin-top:2px;padding-top:8px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b}
+.gate-rodape a{color:#1d4ed8;font-weight:600}
+body[data-theme="dark"] .gate{background:#1e293b;border-color:#334155;box-shadow:none}
+body[data-theme="dark"] .gate-copy h2{color:#e2e8f0}
+body[data-theme="dark"] .gate-copy p,
+body[data-theme="dark"] .gate-nota,
+body[data-theme="dark"] .gate-rodape{color:#94a3b8}
+body[data-theme="dark"] .gate-rodape{border-color:#334155}
+body[data-theme="dark"] .gate-kicker{color:#93c5fd}
+body[data-theme="dark"] .gate-status{color:#fca5a5}
+body[data-theme="dark"] .gate-rodape a{color:#93c5fd}
+body[data-theme="dark"] .gate-btn{background:#0f172a;border-color:#475569;color:#e2e8f0}
+body[data-theme="dark"] .gate-btn--primary{background:linear-gradient(135deg,#1e3a8a,#2563eb);border-color:#1e3a8a;color:#fff}
+@media (max-width:900px){
+  .gate{grid-template-columns:1fr;padding:16px 16px 13px}
+}
