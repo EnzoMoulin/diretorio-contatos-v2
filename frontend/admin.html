@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
-<link rel="stylesheet" href="style.css?v=5f4174e2">
+<link rel="stylesheet" href="style.css?v=56a06499">
 </head>
 <body>
 <div class="app-container">
@@ -35,6 +35,21 @@
       <button class="menu-item" data-view="config" id="menu-conf"><span class="icon icon-txt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span>Configurações</span></button>
     </nav>
     <div class="sidebar-footer">
+      <div id="demo-side" class="demo-side hidden">
+        <span class="demo-side-kicker">Demonstração</span>
+        <div class="demo-side-title">Acesso administrativo</div>
+        <p class="demo-side-nota">Consulta livre; a escrita fica desligada.</p>
+        <button type="button" id="btn-demo" class="demo-side-btn demo-side-btn--primary">
+          <span class="demo-side-btn-top">Entrar como administrador</span>
+          <span class="demo-side-btn-sub">Todos os locais</span>
+        </button>
+        <button type="button" id="btn-demo-gestor" class="demo-side-btn">
+          <span class="demo-side-btn-top">Entrar como gestor</span>
+          <span class="demo-side-btn-sub">Exemplo de escopo: Vitória</span>
+        </button>
+        <p class="demo-side-status" id="gate-status"></p>
+        <div class="demo-side-rodape">Conta real? <a href="/oauth/login">Continuar com Google</a></div>
+      </div>
       <div id="who-mail" class="sidebar-user sidebar-mail hidden"></div>
       <div id="who-line" class="sidebar-user">Sem acesso administrativo</div>
       <p class="hint" id="estado-hint">Solicite acesso administrativo abaixo.</p>
@@ -48,28 +63,6 @@
     <div id="aviso-demo" class="aviso-demo hidden" role="status">
       <b>Modo demonstração</b> — você pode navegar e consultar tudo; a escrita está desligada neste acesso. Os botões de ação continuam visíveis e mostram o que fariam no sistema real.
     </div>
-    <section id="acesso-demo" class="hidden" aria-labelledby="acesso-demo-titulo">
-      <div class="gate">
-        <div class="gate-copy">
-          <span class="gate-kicker">Demonstração</span>
-          <h2 id="acesso-demo-titulo">Acesso administrativo</h2>
-          <p>Entre com um dos perfis de avaliação para abrir o painel. A consulta é livre; a escrita fica desligada e cada botão explica o que faria no sistema real.</p>
-        </div>
-        <div class="gate-acoes">
-          <button type="button" id="btn-demo" class="gate-btn gate-btn--primary">
-            <span class="gate-btn-top">Entrar como administrador</span>
-            <span class="gate-btn-sub">Todos os locais · dashboard, usuários e registro</span>
-          </button>
-          <button type="button" id="btn-demo-gestor" class="gate-btn">
-            <span class="gate-btn-top">Entrar como gestor</span>
-            <span class="gate-btn-sub">Exemplo de escopo: Vitória</span>
-          </button>
-        </div>
-        <p class="gate-nota">“Vitória” é só um exemplo — o gestor pode cobrir comarca, fórum, unidade ou setor.</p>
-        <p class="hint gate-status" id="gate-status"></p>
-        <div class="gate-rodape">Conta real? <a href="/oauth/login">Continuar com Google</a></div>
-      </div>
-    </section>
     <section id="view-consulta">
       <div id="aviso-sem-escopo" class="hidden" style="margin:0 0 10px;padding:10px 14px;border:1px solid #fcd34d;background:#fffbeb;border-radius:10px;font-size:13px;color:#92400e;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <span>Você está logado mas ainda não tem acesso a nenhum local.</span>
@@ -460,6 +453,6 @@
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="mapa.js?v=5a16695b"></script>
-<script src="admin.js?v=1f39c94c"></script>
+<script src="admin.js?v=ca871c98"></script>
 </body>
 </html>
