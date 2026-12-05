@@ -750,69 +750,39 @@ body[data-theme="dark"] .hm-vazio{color:#64748b}
 .fc-busca-limpar.hidden { display: none; }
 
 
-/* Portão da demonstração na própria página do /admin: os dois perfis ficam
-   acima da consulta, sem depender de abrir o modal. Só aparece com
-   DEMO_LOGIN=1 e sem sessão (o JS controla a classe `hidden`). */
-.gate{
-  display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(310px,405px);
-  gap:6px 28px;
-  align-items:center;
-  margin:0 0 14px;
-  padding:18px 22px 15px;
-  background:#fff;
-  border:1px solid #e2e8f0;
-  border-radius:16px;
-  box-shadow:0 12px 28px -18px rgba(15,23,42,.35);
+/* Acesso administrativo na barra lateral: mesma posição do acesso real
+   (rodapé da sidebar), sem disputar espaço com o conteúdo da consulta. */
+.sidebar-admin-link{
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  min-height:36px;margin-top:8px;padding:7px 10px;
+  border:1px solid rgba(255,255,255,.14);border-radius:10px;
+  color:#dbe4f0;font-size:12px;font-weight:800;text-decoration:none;
+  transition:border-color .15s,background .15s,color .15s;
 }
-.gate-copy h2{margin:2px 0 4px;font-size:19px;line-height:1.2;color:#0f172a}
-.gate-copy p{margin:0;max-width:54ch;font-size:13px;line-height:1.45;color:#475569}
-.gate-kicker{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#2563eb}
-.gate-acoes{display:grid;gap:8px}
-.gate-btn{
-  display:flex;flex-direction:column;align-items:flex-start;gap:1px;
-  width:100%;padding:10px 14px;border:1px solid #cbd5e1;border-radius:12px;
-  background:#fff;color:#0f172a;font:inherit;text-align:left;cursor:pointer;
-  transition:border-color .15s,box-shadow .15s,transform .15s;
-}
-.gate-btn:hover{border-color:#3b82f6;box-shadow:0 8px 18px -12px rgba(37,99,235,.6);transform:translateY(-1px)}
-.gate-btn:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
-.gate-btn-top{font-size:14px;font-weight:800}
-.gate-btn-sub{font-size:11.5px;opacity:.78}
-.gate-btn--primary{background:linear-gradient(135deg,#1e3a8a,#2563eb);border-color:#1e3a8a;color:#fff}
-.gate-btn--primary:hover{border-color:#1e3a8a}
-.gate-nota{grid-column:1/-1;margin:4px 0 0;font-size:11.5px;color:#64748b}
-.gate-status{grid-column:1/-1;margin:0;color:#b91c1c}
-.gate-status:empty{display:none}
-.gate-rodape{grid-column:1/-1;margin-top:2px;padding-top:8px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b}
-.gate-rodape a{color:#1d4ed8;font-weight:600}
-body[data-theme="dark"] .gate{background:#1e293b;border-color:#334155;box-shadow:none}
-body[data-theme="dark"] .gate-copy h2{color:#e2e8f0}
-body[data-theme="dark"] .gate-copy p,
-body[data-theme="dark"] .gate-nota,
-body[data-theme="dark"] .gate-rodape{color:#94a3b8}
-body[data-theme="dark"] .gate-rodape{border-color:#334155}
-body[data-theme="dark"] .gate-kicker{color:#93c5fd}
-body[data-theme="dark"] .gate-status{color:#fca5a5}
-body[data-theme="dark"] .gate-rodape a{color:#93c5fd}
-body[data-theme="dark"] .gate-btn{background:#0f172a;border-color:#475569;color:#e2e8f0}
-body[data-theme="dark"] .gate-btn--primary{background:linear-gradient(135deg,#1e3a8a,#2563eb);border-color:#1e3a8a;color:#fff}
-@media (max-width:900px){
-  .gate{grid-template-columns:1fr;padding:16px 16px 13px}
-}
+.sidebar-admin-link svg{width:14px;height:14px;flex:none}
+.sidebar-admin-link:hover{border-color:rgba(147,197,253,.55);background:rgba(37,99,235,.12);color:#fff}
+.sidebar-admin-link:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
 
-
-/* Entrada do acesso interno na consulta pública: o portão do /admin não é
-   adivinhado pelo visitante, então o link fica ao lado do selo de perfil
-   (e o rodapé mantém a segunda entrada). */
-.fc-head-right{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
-.fc-admin-link{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid #cbd5e1;border-radius:999px;background:#fff;color:#334155;font-size:12px;font-weight:700;line-height:1;text-decoration:none;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
-.fc-admin-link svg{width:13px;height:13px;flex:none}
-.fc-admin-link:hover{border-color:#3b82f6;color:#1d4ed8;background:#eff6ff}
-.fc-admin-link:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
-body[data-theme="dark"] .fc-admin-link{background:#0f172a;border-color:#475569;color:#cbd5e1}
-body[data-theme="dark"] .fc-admin-link:hover{border-color:#60a5fa;color:#dbeafe;background:#1e293b}
-@media (max-width:640px){
-  .fc-page-head{flex-wrap:wrap}
-  .fc-head-right{width:100%;justify-content:space-between;gap:8px}
+/* Perfis de demonstração no rodapé da sidebar do /admin: o bloco substitui
+   o convite de login e o pedido de acesso enquanto não há sessão. */
+.demo-side{margin-top:2px}
+.demo-side-kicker{display:block;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#93c5fd}
+.demo-side-title{margin-top:2px;font-size:13px;font-weight:800;color:#e2e8f0}
+.demo-side-nota{margin:2px 0 0;font-size:10.5px;line-height:1.45;color:#94a3b8}
+.demo-side-btn{
+  width:100%;margin-top:8px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;
+  padding:7px 10px;border:1px solid rgba(255,255,255,.14);border-radius:10px;
+  background:transparent;color:#dbe4f0;font:inherit;text-align:left;cursor:pointer;
+  transition:border-color .15s,background .15s;
 }
+.demo-side-btn:hover{border-color:rgba(147,197,253,.55);background:rgba(37,99,235,.12)}
+.demo-side-btn:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
+.demo-side-btn[disabled]{opacity:.6;cursor:progress}
+.demo-side-btn--primary{background:#2563eb;border-color:#2563eb;color:#fff}
+.demo-side-btn--primary:hover{background:#1d4ed8;border-color:#1d4ed8}
+.demo-side-btn-top{font-size:12px;font-weight:800;line-height:1.25}
+.demo-side-btn-sub{font-size:10.5px;font-weight:600;line-height:1.25;opacity:.8}
+.demo-side-status{margin:6px 0 0;font-size:10.5px;color:#fca5a5;line-height:1.4}
+.demo-side-status:empty{display:none}
+.demo-side-rodape{margin-top:7px;font-size:10.5px;color:#94a3b8;text-align:center}
+.demo-side-rodape a{color:#93c5fd;font-weight:700}

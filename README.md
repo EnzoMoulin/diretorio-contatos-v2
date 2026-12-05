@@ -40,19 +40,19 @@ consulta pública, sem login, com dados fictícios. O serviço hiberna sem tráf
 primeiro acesso pode levar cerca de um minuto.
 
 **Painel administrativo (somente leitura):**
-[`/admin`](https://diretorio-contatos-v2.onrender.com/admin) → no **portão no topo da
-página**, **“Entrar como administrador”** (todos os locais) ou **“Entrar como gestor”** (o papel
+[`/admin`](https://diretorio-contatos-v2.onrender.com/admin) → nos **dois perfis no rodapé
+da barra lateral**, **“Entrar como administrador”** (todos os locais) ou **“Entrar como gestor”** (o papel
 de **gestor de conteúdo**, com escopo de exemplo em Vitória). As duas sessões enxergam as telas do perfil
 escolhido e o servidor recusa qualquer escrita (`403`) — é o caminho para avaliar o painel
 sem depender da aprovação do dono. O escopo de Vitória foi escolhido só para a demonstração:
 na operação, o gestor de conteúdo pode receber comarca, fórum/órgão, unidade ou setor.
-Para quem for testar: na consulta, o link **Acesso administrativo** fica no topo, ao lado do selo “Consulta pública”, e também no rodapé — é por ali que se chega ao portão com os perfis **administrador** e **gestor**; o `/admin` também abre direto pela URL.
+Para quem for testar: na consulta, o link **Acesso administrativo** fica no rodapé da barra lateral (abaixo de “Consulta Pública”) e também no rodapé da página — é por ali que se chega ao portão, e no `/admin` os dois perfis ficam no mesmo lugar, no rodapé da barra lateral; a URL `/admin` também abre direto.
 
-[![Prévia do screencast: portão do demo, busca e ficha do contato](docs/img/screencast.gif)](docs/demo-fluxo.mp4)
+[![Prévia do screencast: consulta, perfis do demo na barra lateral e busca](docs/img/screencast.gif)](docs/demo-fluxo.mp4)
 
-<sub>**Prévia de 5,6 s.** O screencast completo tem **41 s**, sem áudio e com legendas,
-gravado no modo do deploy (`SIMULACAO_AUTO_APROVAR=0`): o portão com os dois perfis de
-demonstração já na primeira cena, a busca que leva ao setor, os quatro níveis da estrutura,
+<sub>**Prévia de 5,6 s.** O screencast completo tem **42 s**, sem áudio e com legendas,
+gravado no modo do deploy (`SIMULACAO_AUTO_APROVAR=0`): a consulta com os dois perfis de
+demonstração na barra lateral já na primeira cena, a busca que leva ao setor, os quatro níveis da estrutura,
 o aviso de escrita desligada, a trilha de alterações por mês e a fila de reconfirmação. Clique na prévia para
 abrir o `mp4`; o hash do arquivo está em `docs/demo-fluxo.sha256` e o CI o confere a cada push.</sub>
 
@@ -155,7 +155,7 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
 - **Duas superfícies com permissões separadas** — pública e administrativa,
   separadas por configuração de ambiente:
   - `/` pública: só consulta; falha fechada (nenhuma mutação sem token)
-  - `/admin` interna: portão de login; sem token válido, nada além do portão aparece
+  - `/admin` interna: a consulta abre em leitura e o acesso (perfis do demo ou login) fica no rodapé da barra lateral; sem token válido, nenhuma tela de gestão aparece
   - **sessão de demonstração** (`DEMO_LOGIN=1`, ligada no demo): dois perfis —
     **administrador** (vê todos os locais) e **gestor de conteúdo** (vê o escopo
     liberado; no demo, Vitória é um exemplo). O servidor leva os dois a `403` em
@@ -197,8 +197,8 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   Unidade → Setor, com breadcrumb do caminho. A tabela **começa vazia**, com orientação
   — nada de despejar todos os contatos de cara. O rodapé tem um link discreto para o
   acesso interno.
-- **Acesso interno** (`/admin`, URL separada, alcançável pelo rodapé da
-  consulta): entra direto em **consulta** (mapa + cascata + tabela vazia), sem login e
+- **Acesso interno** (`/admin`, URL separada, alcançável pelo link **Acesso
+  administrativo** no rodapé da barra lateral da consulta e no rodapé da página): entra direto em **consulta** (mapa + cascata + tabela vazia), sem login e
   sem funções administrativas; logado, os locais liberados vêm marcados com ✓
   (consulta em todos, edição só no escopo); clicar no mapa filtra qualquer local.
   Botões na base da sidebar: **Acesso administrativo** (login com Google, sem
@@ -369,8 +369,8 @@ checklist de validação estão na [cartilha de deploy](docs/cartilha-deploy.htm
 ## Como avaliar (2 minutos)
 1. Abra a [página pública](https://diretorio-contatos-v2.onrender.com/) (sem login): clique no mapa, use a busca, favorite e imprima um contato.
 2. Navegue comarca → fórum → unidade → setor: a consulta é o produto, e a árvore abre no nível que você clicar.
-3. Para o painel, clique em **Acesso administrativo** — no topo da consulta, ao lado de “Consulta pública”, ou no rodapé — e escolha **administrador** ou **gestor** no portão. O demo é **somente leitura**: a escrita fica desligada e cada botão explica o que faria; um pedido de acesso feito com conta Google real fica pendente, esperando aprovação manual, como em produção. As telas de gestão — painel, solicitações com pedido pendente, registro de alterações, usuários — estão nas capturas do topo.
-4. Quer ver o app em 41 segundos? O [screencast](#demonstração) e as capturas estão no topo do README. O arquivo é conferível: na raiz do repositório, `sha256sum -c docs/demo-fluxo.sha256` responde `docs/demo-fluxo.mp4: OK` — `SUCESSO` se o sistema estiver em português. Qualquer outra resposta significa que o arquivo não é o que foi gravado.
+3. Para o painel, clique em **Acesso administrativo** — no rodapé da barra lateral da consulta ou no rodapé da página — e escolha **administrador** ou **gestor** no portão. O demo é **somente leitura**: a escrita fica desligada e cada botão explica o que faria; um pedido de acesso feito com conta Google real fica pendente, esperando aprovação manual, como em produção. As telas de gestão — painel, solicitações com pedido pendente, registro de alterações, usuários — estão nas capturas do topo.
+4. Quer ver o app em 42 segundos? O [screencast](#demonstração) e as capturas estão no topo do README. O arquivo é conferível: na raiz do repositório, `sha256sum -c docs/demo-fluxo.sha256` responde `docs/demo-fluxo.mp4: OK` — `SUCESSO` se o sistema estiver em português. Qualquer outra resposta significa que o arquivo não é o que foi gravado.
 5. Para ver o fluxo ao vivo (login, aprovação, edição com registro), me chame no LinkedIn ([linkedin.com/in/enzodadaltomoulin](https://linkedin.com/in/enzodadaltomoulin)).
 
 Privacidade: o demo guarda o e-mail e o nome da sua conta Google só enquanto o servidor estiver ativo; o banco é recriado do seed a cada boot limpo, então esses dados somem no reinício. O que é tratado, por quê e por quanto tempo está na [Política de Privacidade](docs/privacidade.html) e nos [Termos de Uso](docs/termos.html).

@@ -1755,12 +1755,15 @@ function aplicarAvisoAcesso() {
 
 /* ---- acesso: entrar / pedir / sair ---- */
 function aplicarPortao() {
-  const gate = $('acesso-demo');
-  if (!gate) return;
   const mostrar = demoLogin && !logado();
-  gate.classList.toggle('hidden', !mostrar);
-  // Com o portão na tela, o botão da barra lateral duplicaria o convite:
-  // ele some no demo e volta quando não há demo_login (login Google puro).
+  const bloco = $('demo-side');
+  if (bloco) bloco.classList.toggle('hidden', !mostrar);
+  // No demo o bloco ocupa o lugar do convite e do pedido de acesso: a
+  // demonstração não cria solicitação, e o login real vive no rodapé do bloco.
+  ['who-line', 'estado-hint', 'btn-pedir'].forEach(id => {
+    const el = $(id);
+    if (el) el.classList.toggle('hidden', mostrar);
+  });
   const b = $('btn-entrar');
   if (b) b.classList.toggle('hidden', logado() || mostrar);
 }
@@ -1786,10 +1789,10 @@ async function refresh() {
   $('who-mail').classList.toggle('hidden', !dentro);
   if (dentro) $('who-mail').innerHTML = ICON_PESSOA + ' ' + esc(me.email || me.usuario);
   $('who-line').innerHTML = dentro ? ICON_PESSOA + ' ' + esc(me.usuario) : 'Sem acesso administrativo';
-  // O portão da demonstração vive na página (acima da consulta); some quando
-  // alguém entra e volta no logout. Sem demo_login ele nunca aparece.
+  // O bloco da demonstração vive no rodapé da sidebar; some quando alguém
+  // entra e volta no logout. Sem demo_login ele nunca aparece.
   aplicarPortao();
-  $('btn-pedir').classList.toggle('hidden', dentro);
+  $('btn-pedir').classList.toggle('hidden', dentro || demoLogin);
   // Quem enxerga todos os locais não tem o que pedir: o botão da árvore só
   // faz sentido para escopo parcial — mesmo critério do botão por nó, que não
   // desenha "Solicitar acesso" quando `escopo === 'all'`.
@@ -2616,9 +2619,10 @@ function desenharMensal(d) {
   alvo.append(card);
 }
 
-// O portão da demonstração só aparece quando o servidor liga a flag: a mesma
+// O bloco da demonstração só aparece quando o servidor liga a flag: a mesma
 // tela serve ao demo público (somente leitura) e ao admin de verdade. Ele mora
-// na página, acima da consulta — o modal ficou só com o login Google.
+// no rodapé da sidebar, no mesmo lugar do acesso real — o modal ficou só com
+// o login Google.
 (async () => {
   try {
     const cfg = await (await fetch('/api/config')).json();
