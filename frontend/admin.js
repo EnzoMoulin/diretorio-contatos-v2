@@ -6,6 +6,7 @@
 const $ = id => document.getElementById(id);
 let token = localStorage.getItem('contatos-token') || '';
 let me = null;            // {id, usuario, admin, escopo: 'all' | [{nivel, alvo_id}]}
+let demoLogin = false;    // /api/config respondeu demo_login: mostra o portão na página
 const pedPendentes = new Set(); // alvo_id com pedido aguardando aprovação (o card mostra "Pedido pendente")
 let H = { comarcas: [], uteis: [] };  // espelho de /api/hierarquia
 let estado = { comarcaId: '', forumId: '', noId: '' };
@@ -1753,6 +1754,16 @@ function aplicarAvisoAcesso() {
 }
 
 /* ---- acesso: entrar / pedir / sair ---- */
+function aplicarPortao() {
+  const gate = $('acesso-demo');
+  if (!gate) return;
+  const mostrar = demoLogin && !logado();
+  gate.classList.toggle('hidden', !mostrar);
+  // Com o portão na tela, o botão da barra lateral duplicaria o convite:
+  // ele some no demo e volta quando não há demo_login (login Google puro).
+  const b = $('btn-entrar');
+  if (b) b.classList.toggle('hidden', logado() || mostrar);
+}
 async function refresh() {
   me = null;
   if (token) {
@@ -1775,7 +1786,9 @@ async function refresh() {
   $('who-mail').classList.toggle('hidden', !dentro);
   if (dentro) $('who-mail').innerHTML = ICON_PESSOA + ' ' + esc(me.email || me.usuario);
   $('who-line').innerHTML = dentro ? ICON_PESSOA + ' ' + esc(me.usuario) : 'Sem acesso administrativo';
-  $('btn-entrar').classList.toggle('hidden', dentro);
+  // O portão da demonstração vive na página (acima da consulta); some quando
+  // alguém entra e volta no logout. Sem demo_login ele nunca aparece.
+  aplicarPortao();
   $('btn-pedir').classList.toggle('hidden', dentro);
   // Quem enxerga todos os locais não tem o que pedir: o botão da árvore só
   // faz sentido para escopo parcial — mesmo critério do botão por nó, que não
@@ -2603,17 +2616,21 @@ function desenharMensal(d) {
   alvo.append(card);
 }
 
-// Os dois acessos de demonstração só aparecem quando o servidor liga a flag:
-// a mesma tela serve ao demo público (somente leitura) e ao admin de verdade.
+// O portão da demonstração só aparece quando o servidor liga a flag: a mesma
+// tela serve ao demo público (somente leitura) e ao admin de verdade. Ele mora
+// na página, acima da consulta — o modal ficou só com o login Google.
 (async () => {
   try {
     const cfg = await (await fetch('/api/config')).json();
-    if (cfg && cfg.demo_login) $('demo-opcoes').classList.remove('hidden');
+    demoLogin = !!(cfg && cfg.demo_login);
+    aplicarPortao();
   } catch (e) { /* servidor sem /api/config */ }
 })();
 async function entrarDemo(perfil, btn) {
   btn.disabled = true;
   $('l-status').textContent = '';
+  const gs = $('gate-status');
+  if (gs) gs.textContent = '';
   try {
     const r = await fetch('/api/demo-login?perfil=' + encodeURIComponent(perfil), { method: 'POST' });
     const d = await r.json();
@@ -2624,6 +2641,7 @@ async function entrarDemo(perfil, btn) {
     await refresh();
   } catch (e) {
     $('l-status').textContent = e.message;
+    if (gs) gs.textContent = e.message;
   } finally {
     btn.disabled = false;
   }
