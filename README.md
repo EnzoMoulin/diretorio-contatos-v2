@@ -58,19 +58,25 @@ abrir o `mp4`; o hash do arquivo está em `docs/demo-fluxo.sha256` e o CI o conf
 
 ### Capturas do v2
 
-Capturas de **03/12/2026**, no estado atual do código — não são do MVP em Apps Script.
+Capturas de **06/12/2026**, no estado atual do código — não são do MVP em Apps Script.
 
 ![Consulta no desktop](docs/img/desktop.png)
 ![Consulta no celular, com menu gaveta](docs/img/mobile.png)
 
 #### Área administrativa (dono do demo)
 ![Painel](docs/img/admin-painel.png)
+![Dashboard do gestor, restrito ao escopo de Vitória](docs/img/admin-gestor.png)
+<sub>O mesmo Dashboard muda de recorte com o perfil: o admin vê a base inteira; o
+gestor vê só as raízes do seu escopo (aqui, a comarca de Vitória) e o que cada uma
+contém. “Abrir na consulta” leva ao nível correspondente sem misturar os locais.</sub>
 ![Solicitações de acesso](docs/img/admin-solicitacoes.png)
 <sub>Captura de **Solicitações de acesso** com dois pedidos fictícios
 (Marina Alves, comarca de Vitória; Rafael Gomes, unidade) pendentes — é o
 comportamento do demo público, que sobe com `SIMULACAO_AUTO_APROVAR=0`: os pedidos
-esperam a aprovação do dono, e só a aprovação concede edição. A imagem foi feita
-em ambiente local, com o login `admin` de teste.</sub>
+esperam a aprovação do dono, e só a aprovação concede edição. A tela mostra busca
+por nome/e-mail, seleção em lote com “Aprovar selecionados” desabilitado enquanto
+nada está marcado e o nível de cada pedido em badge. A imagem foi feita em
+ambiente local, com o login `admin` de teste.</sub>
 
 ![Registro de alterações](docs/img/admin-registro.png)
 
@@ -207,6 +213,10 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   acesso, só identidade) e **Solicitar locais** (árvore comarca > fórum >
   unidade > setor, para quem já tem cadastro); **Sair do acesso administrativo**
   volta à consulta, continua no interno e invalida a sessão no servidor.
+  No demo público, **Solicitar locais** abre o formulário completo para o avaliador
+  percorrer a árvore; só o botão de envio fica desligado, com aviso. O badge do
+  acesso é **Acesso administrativo** (não “Consulta pública”), e o aviso de
+  demonstração pode ser fechado no **×** sem perder a sessão.
   Primeiro login entra como visitante; o perfil de Administrador não é pedido
   pela tela: ele vem apenas da allowlist `ADMIN_EMAILS` do dono do ambiente.
 - **Gestão dentro da consulta, com escopo por nível**: o usuário cria/edita/remove
@@ -228,9 +238,13 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   cada boot, então a trilha nasce com registros **fictícios de demonstração** — o servidor
   manda a flag `demonstracao` e o card declara isso no rodapé; base já existente nunca
   ganha linha inventada
-- **Dashboard** (só admin): cards (comarcas, fóruns, unidades, setores, contatos,
-  editáveis, pendências), barras por comarca com ✓ de cobertura e últimas
-  alterações — tudo recortado pelo seu escopo
+- **Dashboard** (admin e gestor com escopo): cards de comarcas, fóruns, unidades, setores,
+  contatos e pendências; para o gestor, a seção **Seus locais** lista só as raízes do
+  escopo (comarca, fórum, unidade ou setor) e o botão **Abrir na consulta** leva ao nível
+  correspondente. Admin vê o gráfico por comarca; o recorte é sempre o escopo de quem olha.
+- **Meus pedidos**: lista os pedidos do próprio usuário com status (pendente, aprovado,
+  recusado), motivo da recusa e data; o CTA **Solicitar acesso a locais** abre o formulário
+  já no modo de ampliação, sem passar pela tela de primeiro acesso.
 - **Notificações** (só logado): solicitações chegam aos admins, aprovação
   chega ao solicitante, criar/editar/remover avisa os admins; badge de não
   lidas, marcar uma/todas como lidas. A aba só aparece após o login.

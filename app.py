@@ -1156,7 +1156,6 @@ def _seed_demonstracao(con):
 
     admin_id = garantir("demo-admin", 1, "demo-admin@" + DOMINIO_INSTITUCIONAL)
     gestor_id = garantir("demo-gestor", 0, "demo-gestor@" + DOMINIO_INSTITUCIONAL)
-    garantir("demo-visitante", 0, "demo-visitante@" + DOMINIO_INSTITUCIONAL)
     if gestor_id and com_id:
         con.execute(
             "INSERT OR IGNORE INTO acessos (usuario_id, nivel, alvo_id)"
@@ -1832,9 +1831,16 @@ class Handler(BaseHTTPRequestHandler):
                     if not con.execute("SELECT admin FROM usuarios WHERE id=?", (uid,)).fetchone()[0]:
                         return self._json({"erro": "sem permissão"}, 403)
                     lista = con.execute(
-                        "SELECT u.id, u.usuario, u.email, u.admin, u.ativo, u.ultimo_login,"
+                        "SELECT u.id, u.usuario, u.email, u.admin, u.ativo, u.ultimo_login, u.demo,"
                         " (SELECT COUNT(*) FROM acessos a WHERE a.usuario_id=u.id) AS n_acessos"
-                        " FROM usuarios u ORDER BY u.usuario").fetchall()
+                        " FROM usuarios u"
+                        # O perfil 'visitante' do demo existe só para emitir sessão
+                        # sem escopo; ele nunca é um usuário a gerenciar. Contas de
+                        # demonstração com escopo (gestor) ou admin continuam na
+                        # lista, identificadas pelo campo `demo`.
+                        " WHERE NOT (u.demo=1 AND u.admin=0 AND NOT EXISTS"
+                        "   (SELECT 1 FROM acessos a WHERE a.usuario_id=u.id))"
+                        " ORDER BY u.usuario").fetchall()
                     return self._json([dict(r) for r in lista])
                 finally:
                     con.close()
