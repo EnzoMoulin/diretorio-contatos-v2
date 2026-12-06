@@ -2309,8 +2309,9 @@ async function carregarDashboard() {
       ['🗂️ Setores', c.setores],
       ['👥 Contatos no escopo', c.contatos],
     ].map(([t, v]) => `<div class="dash-card"><span>${Number(v)}</span>${esc(t)}</div>`).join('');
-    $('dash-escopo-lista').innerHTML = raizes.map(cardEscopo).join('') ||
+    const html = raizes.map(cardEscopo).join('') ||
       '<div class="fc-empty">Nenhum local no seu escopo.</div>';
+    $('dash-escopo-lista').innerHTML = html;
     document.querySelectorAll('#dash-escopo-lista [data-abrir-escopo]').forEach(b => {
       b.onclick = () => abrirEscopo(b.dataset.abrirEscopo, b.dataset.id);
     });
@@ -2404,7 +2405,7 @@ async function carregarMeusPedidos() {
   const r = await fetch('/api/meus-pedidos', { headers: auth() });
   const lista = r.ok ? await r.json() : [];
   const nomes = { comarca: 'Comarca', forum: 'Fórum', unidade: 'Unidade', setor: 'Setor', admin: 'Administrador' };
-  $('meus-pedidos').innerHTML = (Array.isArray(lista) ? lista : []).map(p => {
+  const linhas = (Array.isArray(lista) ? lista : []).map(p => {
     const st = pedNormalizar(p.status || 'pendente');
     const classe = st.startsWith('aprov') ? 'ok' : (st.startsWith('recus') ? 'recusado' : 'pendente');
     const rotulo = st.startsWith('aprov') ? 'Aprovado' : (st.startsWith('recus') ? 'Recusado' : 'Pendente');
@@ -2422,6 +2423,7 @@ async function carregarMeusPedidos() {
   }).join('') || '<li class="pedido-vazio"><span class="pedido-vazio-icone" aria-hidden="true">🗂️</span>' +
     '<p>Você ainda não fez pedidos.</p>' +
     '<p class="hint">Use “Solicitar acesso a locais” para pedir uma comarca, fórum, unidade ou setor. O status aparece aqui.</p></li>';
+  $('meus-pedidos').innerHTML = linhas;
 }
 /* ---- pedidos pendentes do próprio usuário ---- */
 async function carregarPendentes() {
