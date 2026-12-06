@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Carga dos três perfis e do conteúdo do demo (`_seed_demonstracao`).
+"""Carga dos perfis e do conteúdo do demo (`_seed_demonstracao`).
 
 A função roda no boot do demo público. O teste monta um banco mínimo (uma
 comarca, um fórum, uma unidade) em vez de chamar `init_db()` inteiro: a carga
@@ -48,21 +48,17 @@ class TestPerfisDemo(unittest.TestCase):
     def _linhas(self, sql, args=()):
         return self.con.execute(sql, args).fetchall()
 
-    def test_tres_perfis_e_conteudo(self):
+    def test_dois_perfis_e_conteudo(self):
         app._seed_demonstracao(self.con)
         self.con.commit()
 
         usuarios = {r["usuario"]: r for r in self._linhas(
             "SELECT usuario, admin, demo, aprovado, ativo FROM usuarios")}
-        self.assertEqual(set(usuarios),
-                         {"demo-admin", "demo-gestor", "demo-visitante"})
+        self.assertEqual(set(usuarios), {"demo-admin", "demo-gestor"})
         self.assertEqual(
             (usuarios["demo-admin"]["admin"], usuarios["demo-admin"]["demo"]), (1, 1))
         self.assertEqual(
             (usuarios["demo-gestor"]["admin"], usuarios["demo-gestor"]["demo"]), (0, 1))
-        self.assertEqual(
-            (usuarios["demo-visitante"]["admin"], usuarios["demo-visitante"]["demo"]),
-            (0, 1))
         self.assertTrue(all(r["aprovado"] and r["ativo"] for r in usuarios.values()))
 
         gid = self._linhas(
@@ -97,7 +93,7 @@ class TestPerfisDemo(unittest.TestCase):
         app._seed_demonstracao(self.con)
         self.con.commit()
         self.assertEqual(self.con.execute(
-            "SELECT COUNT(*) FROM usuarios").fetchone()[0], 3)
+            "SELECT COUNT(*) FROM usuarios").fetchone()[0], 2)
         self.assertEqual(self.con.execute(
             "SELECT COUNT(*) FROM pedidos").fetchone()[0], 2)
         self.assertEqual(self.con.execute(

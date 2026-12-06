@@ -1767,6 +1767,17 @@ function aplicarPortao() {
   const b = $('btn-entrar');
   if (b) b.classList.toggle('hidden', logado() || mostrar);
 }
+function avisoDemoFechado() {
+  try { return sessionStorage.getItem('contatos-aviso-demo') === '1'; } catch (e) { return false; }
+}
+const avisoDemoX = $('aviso-demo-x');
+if (avisoDemoX) {
+  avisoDemoX.onclick = () => {
+    try { sessionStorage.setItem('contatos-aviso-demo', '1'); } catch (e) {}
+    const av = $('aviso-demo');
+    if (av) av.classList.add('hidden');
+  };
+}
 async function refresh() {
   me = null;
   if (token) {
@@ -1776,10 +1787,13 @@ async function refresh() {
   }
   document.body.dataset.demo = me && me.demo ? '1' : '0';
   const avDemo = $('aviso-demo');
-  if (avDemo) avDemo.classList.toggle('hidden', !(me && me.demo));
+  if (avDemo) avDemo.classList.toggle('hidden', !(me && me.demo) || avisoDemoFechado());
   const dentro = logado();
   await carregarPendentes();
-  $('menu-dash').classList.toggle('hidden', !(dentro && me && me.admin));
+  // O gestor também tem painel: o dashboard dele é recortado pelo escopo.
+  // O visitante sem escopo não tem o que resumir.
+  const temEscopo = dentro && me && me.escopo !== 'all' && (me.escopo || []).length > 0;
+  $('menu-dash').classList.toggle('hidden', !(dentro && me && (me.admin || temEscopo)));
   $('menu-notif').classList.toggle('hidden', !dentro);
   $('menu-sol').classList.toggle('hidden', !(dentro && me && me.admin));
   $('menu-meus').classList.toggle('hidden', !(dentro && me && me.escopo !== 'all'));
@@ -1822,18 +1836,24 @@ async function refresh() {
     if (b && !b.dataset.ligado) { b.dataset.ligado = '1'; b.onclick = () => abrirPedidoNovo('locais'); }
   }
   $('btn-pedir-locais').onclick = () => abrirPedidoNovo('locais');
+  const meusNovo = $('meus-novo');
+  if (meusNovo && !meusNovo.dataset.ligado) {
+    meusNovo.dataset.ligado = '1';
+    meusNovo.onclick = () => abrirPedidoNovo('locais');
+  }
   const ehAdmin = dentro && (me.admin === 1 || me.escopo === 'all');
   const ehVisitante = dentro && !ehAdmin && !(me.escopo || []).length;
+  const demoNota = me && me.demo ? ' · demonstração somente leitura' : '';
   $('estado-hint').textContent = !dentro
     ? 'Solicite acesso administrativo abaixo.'
     : (ehAdmin
-      ? 'Logado como ' + me.usuario + ' (admin: todos os locais).'
+      ? 'Logado como ' + me.usuario + ' (admin: todos os locais).' + demoNota
       : (ehVisitante
-        ? 'Visitante — ' + me.usuario + ' (' + (me.email || 'sem e-mail') + '). Solicite acesso ou locais.'
-        : 'Logado como ' + me.usuario + ` (locais liberados: ${me.escopo.length}).`));
+        ? 'Visitante — ' + me.usuario + ' (' + (me.email || 'sem e-mail') + '). Solicite acesso ou locais.' + demoNota
+        : 'Logado como ' + me.usuario + ` (locais liberados: ${me.escopo.length}).` + demoNota));
   $('profile-badge').innerHTML = dentro
     ? ICON_PESSOA + ' ' + esc(me.perfil_rotulo || me.usuario)
-    : '<i>●</i> Consulta pública';
+    : '<i>●</i> Acesso administrativo';
   // A lista de pedidos é da administração (o GET /api/pedidos é admin-only).
   // Pedir para quem não é admin devolvia 403 a cada carga da página — e o
   // console do visitante enchia com um erro que não é erro. O badge e a view
@@ -1924,7 +1944,13 @@ function pedLinha(nivel, id, nome, detalhe, extraCls, temFilhos, aberto, onAbrir
     const b = document.createElement('span'); b.className = 'fa-loc-nome'; b.textContent = nome; meio.appendChild(b);
   }
   if (detalhe) { const sm = document.createElement('small'); sm.textContent = detalhe; meio.appendChild(sm); }
-  if (ja && cob !== 'all') { const jv = document.createElement('small'); jv.textContent = 'já liberado'; meio.appendChild(jv); }
+  if (ja && cob !== 'all') {
+    linha.classList.add('fa-loc--liberado');
+    const jv = document.createElement('small');
+    jv.className = 'fa-loc-tag';
+    jv.textContent = '✓ já liberado';
+    meio.appendChild(jv);
+  }
   linha.appendChild(meio);
   linha.onclick = e => {
     if (e.target === chk || (e.target.closest && e.target.closest('button'))) return;
@@ -1993,7 +2019,12 @@ async function abrirPedidoNovo(modo) {
   window._pedModo = 'pedido';
   mostrarPedido();
   $('p-status').textContent = '';
-  $('ped-hint').textContent = 'Identidade + locais num só pedido. Sem marcar nada, vale só o cadastro.';
+  const modoLocais = modo === 'locais';
+  const tituloPed = document.querySelector('#view-pedido .fa-head h2');
+  if (tituloPed) tituloPed.textContent = modoLocais ? 'Solicitar acesso a locais' : 'Solicitar acesso administrativo';
+  $('ped-hint').textContent = modoLocais
+    ? 'Escolha comarcas, fóruns, unidades ou setores para ampliar seu acesso. O que já está liberado aparece marcado.'
+    : 'Identidade + locais num só pedido. Sem marcar nada, vale só o cadastro.';
   if (logado()) {
     $('p-nome').value = '';
     $('p-email').value = me.email || '';
@@ -2011,6 +2042,17 @@ async function abrirPedidoNovo(modo) {
   const podeAdmin = !!(me && me.pode_admin);
   $('bloco-admin').classList.toggle('hidden', !podeAdmin);
   if (!podeAdmin) $('p-admin').checked = false;
+  // No demo o formulário abre inteiro (é o fluxo que o recrutador precisa
+  // ver), mas o envio fica desligado. O aviso explica o porquê no lugar do
+  // clique que não faria nada.
+  const demo = !!(me && me.demo);
+  const env = $('p-enviar');
+  if (env) {
+    env.disabled = demo;
+    env.title = demo ? 'No modo demonstração o envio está desligado.' : '';
+  }
+  const nota = $('ped-demo-nota');
+  if (nota) nota.classList.toggle('hidden', !demo);
 }
 function mostrarPedido() {
   VIEWS.forEach(v => { const s = $('view-' + v); if (s) s.classList.add('hidden'); });
@@ -2057,6 +2099,14 @@ async function abrirConf(nivel, id, nome) {
     texto = `Solicitar acesso ao setor <b>${esc(nome || id)}</b>?`;
   }
   $('conf-texto').innerHTML = texto;
+  const demo = !!(me && me.demo);
+  const env = $('c-enviar');
+  if (env) {
+    env.disabled = demo;
+    env.title = demo ? 'No modo demonstração o envio está desligado.' : '';
+  }
+  const nota = $('c-demo-nota');
+  if (nota) nota.classList.toggle('hidden', !demo);
   $('modal-conf').classList.remove('hidden');
 }
 $('c-cancel').onclick = () => $('modal-conf').classList.add('hidden');
@@ -2108,28 +2158,181 @@ $('p-enviar').onclick = async () => {
 };
 
 /* ---- dashboard ---- */
+function escopoInfo(nivel, id) {
+  nivel = String(nivel || ''); id = String(id || '');
+  if (nivel === 'comarca') {
+    const no = encontrarComarca(id);
+    return no ? { nivel, id, no, comarca: no, forum: null } : null;
+  }
+  if (nivel === 'forum') {
+    const no = encontrarForum(id);
+    const comarca = encontrarComarca(mapForumComarca[id]);
+    return no && comarca ? { nivel, id, no, comarca, forum: no } : null;
+  }
+  if (nivel === 'unidade') {
+    const ach = acharUnidade(id);
+    return ach ? { nivel, id, no: ach.no, comarca: ach.comarca, forum: ach.forum } : null;
+  }
+  if (nivel === 'setor') {
+    const uid = mapSetorUnidade[id];
+    const ach = uid ? acharUnidade(uid) : null;
+    if (!ach) return null;
+    const no = encontrarNo(ach.no.filhos || [], id);
+    return no ? { nivel, id, no, comarca: ach.comarca, forum: ach.forum, unidade: ach.no } : null;
+  }
+  return null;
+}
+// Escopos podem vir com pai e filho (comarca + fórum). O pai já cobre o
+// filho; manter os dois dobraria os contatos no painel.
+function escopoRaizes() {
+  const lista = Array.isArray(me && me.escopo) ? me.escopo.slice() : [];
+  const chaves = new Set(lista.map(a => String(a.nivel) + ':' + String(a.alvo_id)));
+  const ordem = { comarca: 1, forum: 2, unidade: 3, setor: 4 };
+  lista.sort((a, b) => (ordem[a.nivel] || 9) - (ordem[b.nivel] || 9));
+  const vistos = new Set(), saida = [];
+  for (const a of lista) {
+    const nivel = String(a.nivel || ''), id = String(a.alvo_id || '');
+    if (!nivel || !id || vistos.has(nivel + ':' + id)) continue;
+    let ancestrais = [];
+    if (nivel === 'forum') ancestrais = [['comarca', mapForumComarca[id]]];
+    else if (nivel === 'unidade') {
+      const f = mapNoForum[id], c = mapNoComarca[id];
+      ancestrais = f ? [['forum', f], ['comarca', c]] : [['comarca', c]];
+    } else if (nivel === 'setor') {
+      const u = mapSetorUnidade[id];
+      if (u) {
+        const f = mapNoForum[u], c = mapNoComarca[u];
+        ancestrais = [['unidade', u], ['comarca', c]];
+        if (f) ancestrais.push(['forum', f]);
+      }
+    }
+    if (ancestrais.some(([n, i]) => i && chaves.has(n + ':' + String(i)))) continue;
+    const info = escopoInfo(nivel, id);
+    if (info) { vistos.add(nivel + ':' + id); saida.push(info); }
+  }
+  return saida;
+}
+function contarEscopo(raizes) {
+  const ids = { comarca: new Set(), forum: new Set(), unidade: new Set(), setor: new Set() };
+  const addArvore = (no) => {
+    const t = String(no.tipo || '').toUpperCase();
+    if (t === 'SETOR') ids.setor.add(String(no.id));
+    else if (t === 'UNIDADE') ids.unidade.add(String(no.id));
+    (no.filhos || []).forEach(addArvore);
+  };
+  raizes.forEach(r => {
+    ids.comarca.add(String(r.comarca.id));
+    if (r.forum) ids.forum.add(String(r.forum.id));
+    if (r.nivel === 'comarca') {
+      (r.no.foruns || []).forEach(f => { ids.forum.add(String(f.id)); (f.nos || []).forEach(addArvore); });
+      (r.no.nos || []).forEach(addArvore);
+    } else if (r.nivel === 'forum') {
+      (r.no.nos || []).forEach(addArvore);
+    } else if (r.nivel === 'unidade') {
+      addArvore(r.no);
+    } else if (r.nivel === 'setor') {
+      ids.setor.add(String(r.no.id));
+    }
+  });
+  return {
+    comarcas: ids.comarca.size, foruns: ids.forum.size, unidades: ids.unidade.size,
+    setores: ids.setor.size,
+    contatos: raizes.reduce((a, r) => a + Number(r.no.qtdContatos || 0), 0)
+  };
+}
+function resumoEscopo(r) {
+  const partes = [];
+  if (r.nivel === 'comarca') {
+    partes.push(rotuloQuantidade(r.no.qtdForuns, 'fórum', 'fóruns'));
+    partes.push(rotuloQuantidade(r.no.qtdUnidades, 'unidade', 'unidades'));
+    const unidades = (r.no.foruns || []).reduce((a, f) => a.concat(f.nos || []), []).concat(r.no.nos || []);
+    partes.push(rotuloQuantidade(qtdSetores(unidades), 'setor', 'setores'));
+  } else if (r.nivel === 'forum') {
+    partes.push(rotuloQuantidade(r.no.qtdUnidades, 'unidade', 'unidades'));
+    partes.push(rotuloQuantidade(qtdSetores(r.no.nos || []), 'setor', 'setores'));
+  } else if (r.nivel === 'unidade') {
+    partes.push(rotuloQuantidade(qtdSetores(r.no.filhos || []), 'setor', 'setores'));
+  }
+  partes.push(rotuloQuantidade(r.no.qtdContatos, 'contato', 'contatos'));
+  return partes.filter(Boolean).join(' · ');
+}
+function cardEscopo(r) {
+  const rot = { comarca: 'Comarca', forum: 'Fórum', unidade: 'Unidade', setor: 'Setor' }[r.nivel] || r.nivel;
+  const icone = { comarca: '🏙️', forum: '🏢', unidade: '🏬', setor: '🗂️' }[r.nivel] || '📍';
+  const trilha = [];
+  if (r.nivel !== 'comarca') {
+    trilha.push(r.comarca.nome);
+    if (r.forum) trilha.push(r.forum.nome);
+    if (r.nivel === 'setor' && r.unidade) trilha.push(r.unidade.nome);
+  }
+  return '<article class="escopo-card">' +
+    '<span class="escopo-icone" aria-hidden="true">' + icone + '</span>' +
+    '<div class="escopo-corpo"><div class="escopo-top">' +
+      '<span class="escopo-nivel escopo-nivel--' + esc(r.nivel) + '">' + esc(rot) + '</span>' +
+      '<b>' + esc(r.no.nome) + '</b>' +
+    '</div><p>' +
+      (trilha.length ? '<span class="escopo-trilha">' + esc(trilha.join(' › ')) + '</span> · ' : '') +
+      esc(resumoEscopo(r)) +
+    '</p></div>' +
+    '<button type="button" class="btn-ghost dark" data-abrir-escopo="' + esc(r.nivel) + '" data-id="' + esc(r.id) + '">Abrir na consulta</button>' +
+    '</article>';
+}
+function abrirEscopo(nivel, id) {
+  const info = escopoInfo(nivel, id);
+  if (!info) return;
+  if (String(nivel) === 'comarca') { mostrarConsulta(); abrirComarca(id); return; }
+  estado.comarcaId = String(info.comarca.id);
+  estado.forumId = info.forum ? String(info.forum.id) : '';
+  estado.noId = (nivel === 'unidade' || nivel === 'setor') ? String(id) : '';
+  mostrarConsulta();
+  marcarMenu('consulta');
+  if (nivel === 'forum') renderForum(); else renderNo();
+}
 async function carregarDashboard() {
   if (!logado()) return;
+  const ehAdmin = me.admin === 1 || me.escopo === 'all';
+  const boxEscopo = $('dash-escopo'), boxAdmin = $('dash-admin');
+  if (boxEscopo) boxEscopo.classList.toggle('hidden', ehAdmin);
+  if (boxAdmin) boxAdmin.classList.toggle('hidden', !ehAdmin);
+  if (!ehAdmin) {
+    const raizes = escopoRaizes();
+    const c = contarEscopo(raizes);
+    const comarcas = [...new Set(raizes.map(r => r.comarca.nome))].join(', ');
+    $('dash-sub').textContent = raizes.length
+      ? `Seu escopo: ${comarcas} — ${c.contatos} contatos no escopo, em ${raizes.length} ${raizes.length === 1 ? 'local' : 'locais'}.`
+      : 'Nenhum local liberado ainda. Peça acesso para começar.';
+    $('dash-cards').innerHTML = [
+      ['📍 Locais no escopo', raizes.length],
+      ['🏙️ Comarcas', c.comarcas],
+      ['🏢 Fóruns', c.foruns],
+      ['🏬 Unidades', c.unidades],
+      ['🗂️ Setores', c.setores],
+      ['👥 Contatos no escopo', c.contatos],
+    ].map(([t, v]) => `<div class="dash-card"><span>${Number(v)}</span>${esc(t)}</div>`).join('');
+    const html = raizes.map(cardEscopo).join('') ||
+      '<div class="fc-empty">Nenhum local no seu escopo.</div>';
+    $('dash-escopo-lista').innerHTML = html;
+    document.querySelectorAll('#dash-escopo-lista [data-abrir-escopo]').forEach(b => {
+      b.onclick = () => abrirEscopo(b.dataset.abrirEscopo, b.dataset.id);
+    });
+    return;
+  }
   const r = await (await fetch('/api/resumo', { headers: auth() })).json();
-  if (!r || r.erro) return;  // sem permissão: só admin vê o painel
+  if (!r || r.erro) return;
   const coms = (H.comarcas || []).filter(m => !ehOrgao(m));
-  const comEdit = coms.filter(c => cobre('comarca', c.id));
-  const totalEdit = comEdit.reduce((a, c) => a + (c.qtdContatos || 0), 0);
   const totalGeral = coms.reduce((a, c) => a + (c.qtdContatos || 0), 0);
   // totalGeral soma só as comarcas; a estrutura central (sede, gabinetes,
   // núcleos) não entra na conta. O total do banco vem em saude.total_contatos.
   const totalTodos = Number((r.saude || {}).total_contatos || totalGeral);
   const totalCentral = Math.max(0, totalTodos - totalGeral);
-  $('dash-sub').textContent = me.escopo === 'all'
-    ? `Admin: ${totalTodos} contatos — ${totalGeral} em ${coms.length} comarcas e ${totalCentral} na estrutura central.`
-    : `Você edita ${totalEdit} de ${totalTodos} contatos (${comEdit.length} comarca(s) com cobertura total).`;
+  $('dash-sub').textContent =
+    `Admin: ${totalTodos} contatos — ${totalGeral} em ${coms.length} comarcas e ${totalCentral} na estrutura central.`;
   $('dash-cards').innerHTML = [
     ['🏙️ Comarcas', coms.length],
     ['🏢 Fóruns', r.por_forum.length],
     ['🏬 Unidades', r.por_unidade.length],
     ['🗂️ Setores', r.por_setor.length],
     ['👥 Contatos cadastrados', totalTodos],
-    ['✏️ Contatos editáveis', me.escopo === 'all' ? totalTodos : totalEdit],
     ['⏳ Solicitações pendentes', r.pendentes],
     ['🔄 Alterações no registro (30d)', (r.saude || {}).alteracoes_30d || 0],
     ['⚠️ Sem alteração registrada (6m+)', (r.saude || {}).obsoletos_180d || 0],
@@ -2137,9 +2340,8 @@ async function carregarDashboard() {
   const max = Math.max(1, ...coms.map(c => c.qtdContatos || 0));
   $('dash-mun').innerHTML = coms.map(c => {
     const w = Math.round(100 * (c.qtdContatos || 0) / max);
-    const ok = cobre('comarca', c.id);
-    return `<div class="bar-row"><span class="bar-label">${esc(c.nome)}${ok && me.escopo !== 'all' ? ' ✓' : ''}</span>` +
-      `<span class="bar-track"><span class="bar-fill${ok ? '' : ' ro'}" style="width:${w}%"></span></span>` +
+    return `<div class="bar-row"><span class="bar-label">${esc(c.nome)}</span>` +
+      `<span class="bar-track"><span class="bar-fill" style="width:${w}%"></span></span>` +
       `<span class="bar-num">${c.qtdContatos || 0}</span></div>`;
   }).join('');
   $('dash-ult').innerHTML = (r.ultimos || []).map(x =>
@@ -2193,18 +2395,35 @@ $('btn-todas-lidas').onclick = async () => {
 };
 
 /* ---- meus pedidos ---- */
+function fmtDia(v){
+  if (!v) return '';
+  const d = new Date(String(v).replace(' ', 'T'));
+  return isNaN(d) ? String(v).slice(0, 10) : d.toLocaleDateString('pt-BR');
+}
 async function carregarMeusPedidos() {
   if (!logado()) return;
   const r = await fetch('/api/meus-pedidos', { headers: auth() });
   const lista = r.ok ? await r.json() : [];
-  const nomes = { comarca: 'comarca', forum: 'fórum', unidade: 'unidade', setor: 'setor', admin: 'administrador' };
-  $('meus-pedidos').innerHTML = (Array.isArray(lista) ? lista : []).map(p =>
-    `<li><b>${esc(p.status || '')}</b> — ${esc(nomes[p.nivel] || p.nivel || 'cadastro')}` +
-    (p.alvo_nome ? ` <b>${esc(p.alvo_nome)}</b>` : '') +
-    (p.criado_em ? ` <i>${esc(String(p.criado_em).slice(0, 10))}</i>` : '') +
-    (p.status === 'recusado' && p.motivo_recusa ? `<br>Motivo: ${esc(p.motivo_recusa)}` : '') +
-    `</li>`
-  ).join('') || '<li>Você ainda não fez pedidos.</li>';
+  const nomes = { comarca: 'Comarca', forum: 'Fórum', unidade: 'Unidade', setor: 'Setor', admin: 'Administrador' };
+  const linhas = (Array.isArray(lista) ? lista : []).map(p => {
+    const st = pedNormalizar(p.status || 'pendente');
+    const classe = st.startsWith('aprov') ? 'ok' : (st.startsWith('recus') ? 'recusado' : 'pendente');
+    const rotulo = st.startsWith('aprov') ? 'Aprovado' : (st.startsWith('recus') ? 'Recusado' : 'Pendente');
+    const alvo = p.nivel === 'admin' && !p.alvo_id
+      ? 'Perfil de administrador'
+      : (nomes[p.nivel] || 'Cadastro') + (p.alvo_nome ? ' · ' + p.alvo_nome : '');
+    return '<li class="pedido-item">' +
+      '<div class="pedido-info">' +
+        '<div class="pedido-linha"><span class="pedido-status pedido-status--' + classe + '">' + esc(rotulo) + '</span>' +
+        (p.criado_em ? '<span class="pedido-data">' + esc(fmtDia(p.criado_em)) + '</span>' : '') + '</div>' +
+        '<p class="pedido-alvo">' + esc(alvo) + '</p>' +
+        (p.motivo ? '<p class="pedido-motivo">' + esc(p.motivo) + '</p>' : '') +
+        (p.status === 'recusado' && p.motivo_recusa ? '<p class="pedido-recusa"><b>Motivo da recusa:</b> ' + esc(p.motivo_recusa) + '</p>' : '') +
+      '</div></li>';
+  }).join('') || '<li class="pedido-vazio"><span class="pedido-vazio-icone" aria-hidden="true">🗂️</span>' +
+    '<p>Você ainda não fez pedidos.</p>' +
+    '<p class="hint">Use “Solicitar acesso a locais” para pedir uma comarca, fórum, unidade ou setor. O status aparece aqui.</p></li>';
+  $('meus-pedidos').innerHTML = linhas;
 }
 /* ---- pedidos pendentes do próprio usuário ---- */
 async function carregarPendentes() {
@@ -2260,16 +2479,22 @@ function usuLigar(){
 function renderUsuarios(){
   const termo = usuNorm($('usu-filtro') && $('usu-filtro').value);
   const lista = usuCache
-    .filter(u => !termo || usuNorm(u.usuario).includes(termo) || usuNorm(u.email).includes(termo) || usuNorm(u.nome).includes(termo))
-    .sort((a, b) => String(a.ultimo_login || '').localeCompare(String(b.ultimo_login || '')));
-  $('usuarios').innerHTML = lista.map(u =>
-    `<li><b>${esc(u.usuario)}</b> (${esc(u.email || '-')})` +
-    (u.admin ? ' — <b>administrador</b>' : ` — ${u.n_acessos || 0} local(is)`) +
-    ` — último acesso: <b>${esc(fmtUltimoLogin(u.ultimo_login))}</b>` +
-    (u.ativo ? '' : ' — <b>DESATIVADO</b>') +
-    (u.admin ? '' : ` <button class="btn-ghost dark" data-usu="${u.id}" data-at="${u.ativo ? 0 : 1}">${u.ativo ? 'desativar' : 'reativar'}</button>`) +
-    `</li>`
-  ).join('') || `<li>${termo ? 'Nenhum usuário para este filtro.' : 'Nenhum usuário.'}</li>`;
+    .filter(u => !termo || usuNorm(u.usuario).includes(termo) || usuNorm(u.email).includes(termo))
+    .sort((a, b) => (Number(!!a.demo) - Number(!!b.demo)) ||
+      String(a.ultimo_login || '').localeCompare(String(b.ultimo_login || '')));
+  $('usuarios').innerHTML = lista.map(u => {
+    const demo = !!u.demo;
+    return '<li class="usu-row">' +
+      '<span class="usu-avatar" aria-hidden="true">' + esc(pedIniciais(u.usuario)) + '</span>' +
+      '<div class="usu-corpo"><div class="usu-topo"><b>' + esc(u.usuario) + '</b>' +
+      (demo ? '<span class="usu-chip">conta de demonstração</span>' : '') +
+      (u.ativo ? '' : '<span class="usu-chip usu-chip--off">desativado</span>') + '</div>' +
+      '<span class="usu-mail">' + esc(u.email || 'sem e-mail') + '</span>' +
+      '<p class="usu-meta">' + (u.admin ? '<b>Administrador</b>' : (u.n_acessos || 0) + ' local(is)') +
+      (demo ? '' : ' · último acesso: <b>' + esc(fmtUltimoLogin(u.ultimo_login)) + '</b>') + '</p></div>' +
+      (demo || u.admin ? '' : '<button class="btn-ghost dark" data-usu="' + esc(u.id) + '" data-at="' + (u.ativo ? 0 : 1) + '">' + (u.ativo ? 'Desativar' : 'Reativar') + '</button>') +
+      '</li>';
+  }).join('') || '<li>' + (termo ? 'Nenhum usuário para este filtro.' : 'Nenhum usuário.') + '</li>';
   document.querySelectorAll('#usuarios button[data-usu]').forEach(b => {
     b.onclick = async () => {
       const acao = b.dataset.at === '0' ? 'desativar' : 'reativar';
@@ -2302,26 +2527,48 @@ async function carregarPedidos() {
   $('ped-count').textContent = n || '';
   renderPedidos();
 }
+function pedIniciais(nome) {
+  const partes = String(nome || '').trim().split(/\s+/).filter(Boolean);
+  return (((partes[0] || '?')[0] || '?') + (partes.length > 1 ? (partes[partes.length - 1][0] || '') : '')).toUpperCase();
+}
 function renderPedidos(){
   const termo = pedNormalizar($('ped-filtro') && $('ped-filtro').value);
   const lista = pedidosCache.filter(p => !termo ||
     pedNormalizar(p.nome).includes(termo) || pedNormalizar(p.email).includes(termo));
-  $('pedidos').innerHTML = lista.map(p =>
-    `<li><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-id="${p.id}" style="width:auto;margin-top:4px">` +
-    `<span><b>${esc(p.nome)}</b> (${esc(p.email)}) — usuário: <code>${esc(p.usuario_desejado)}</code>` +
-    (p.nivel === 'admin' && !p.alvo_id ? ` — <b>administrador</b>` :
-    (p.alvo_nome ? ` — ${esc({comarca:'comarca',forum:'fórum',unidade:'unidade',setor:'setor'}[p.nivel]||p.nivel)}: <b>${esc(p.alvo_nome)}</b>` : (p.localidade ? ` — local: <b>${esc(p.localidade)}</b>` : ''))) +
-    (p.motivo ? ` — ${esc(p.motivo)}` : '') +
-    ` <button class="btn-primary" data-id="${p.id}">aprovar</button>` +
-    ` <button class="btn-ghost dark" data-rec="${p.id}">recusar</button></span></label></li>`
-  ).join('') || `<li>${termo ? 'Nenhuma solicitação para este filtro.' : 'Nenhuma solicitação pendente.'}</li>`;
+  $('pedidos').innerHTML = lista.map(p => {
+    const nivel = p.nivel === 'admin' ? 'admin' : (p.nivel || 'cadastro');
+    const nivelRotulo = { comarca: 'Comarca', forum: 'Fórum', unidade: 'Unidade', setor: 'Setor', admin: 'Administrador', cadastro: 'Cadastro' }[nivel] || nivel;
+    const alvo = p.nivel === 'admin' && !p.alvo_id
+      ? 'Perfil de administrador'
+      : (p.alvo_nome || p.localidade || 'Sem local definido');
+    const sub = p.comarca && p.alvo_nome && p.alvo_nome !== p.comarca ? 'Comarca de ' + p.comarca : '';
+    return '<li class="sol-card">' +
+      '<label class="sol-check"><input type="checkbox" data-id="' + esc(p.id) + '" aria-label="Selecionar solicitação de ' + esc(p.nome) + '"></label>' +
+      '<span class="sol-avatar" aria-hidden="true">' + esc(pedIniciais(p.nome)) + '</span>' +
+      '<div class="sol-corpo">' +
+        '<div class="sol-topo"><div class="sol-quem"><b>' + esc(p.nome) + '</b><span>' + esc(p.email) + '</span></div>' +
+        '<span class="sol-nivel sol-nivel--' + esc(nivel) + '">' + esc(nivelRotulo) + '</span></div>' +
+        '<p class="sol-alvo">' + esc(alvo) + (sub ? ' <span class="sol-comarca">· ' + esc(sub) + '</span>' : '') + '</p>' +
+        '<div class="sol-meta"><span>usuário <code>' + esc(p.usuario_desejado) + '</code></span>' +
+        (p.criado_em ? '<span class="sol-sep" aria-hidden="true">·</span><span>' + esc(fmtDia(p.criado_em)) + '</span>' : '') + '</div>' +
+        (p.motivo ? '<p class="sol-motivo">“' + esc(p.motivo) + '”</p>' : '') +
+      '</div>' +
+      '<div class="sol-acoes">' +
+        '<button type="button" class="btn-primary sol-apr" data-apr="' + esc(p.id) + '">Aprovar</button>' +
+        '<button type="button" class="btn-ghost dark sol-rec" data-rec="' + esc(p.id) + '">Recusar</button>' +
+      '</div></li>';
+  }).join('') || '<li class="sol-vazio"><span class="sol-vazio-icone" aria-hidden="true">✓</span>' +
+    '<b>' + (termo ? 'Nenhuma solicitação para este filtro.' : 'Nenhuma solicitação pendente.') + '</b>' +
+    '<p>' + (termo ? 'Tente outro nome ou e-mail.' : 'Quando alguém pedir acesso a um local, a solicitação aparece aqui para aprovação.') + '</p></li>';
+  const n = pedidosCache.length;
+  if ($('ped-resumo')) $('ped-resumo').textContent = n ? n + (n === 1 ? ' pendente' : ' pendentes') : 'Nenhuma pendente';
   const barra = $('ped-lote-bar');
-  if (barra) barra.classList.toggle('hidden', pedidosCache.length === 0);
-  if ($('ped-todas')) $('ped-todas').checked = false;
+  if (barra) barra.classList.toggle('hidden', n === 0);
+  if ($('ped-todas')) { $('ped-todas').checked = false; $('ped-todas').disabled = n === 0; }
   pedAtualizarLote();
-  document.querySelectorAll('#pedidos button').forEach(b => {
+  document.querySelectorAll('#pedidos button[data-apr]').forEach(b => {
     b.onclick = async () => {
-      const r = await fetch('/api/pedidos/' + b.dataset.id + '/aprovar',
+      const r = await fetch('/api/pedidos/' + b.dataset.apr + '/aprovar',
         { method: 'POST', headers: auth() });
       const j = await r.json();
       toast(r.ok ? `Aprovado: ${j.usuario} — acesso liberado` : 'Erro: ' + (j.erro || ''), r.ok ? 'ok' : 'erro');
@@ -2662,8 +2909,7 @@ const DEMO_ESCRITA = [
   '[data-edit]', '[data-del]', '[data-conf]', '[data-conf-i]',
   '#btn-todas-lidas', '#notifs [data-nid]', '#usuarios [data-usu]',
   '#pedidos button', '#ped-aprovar-lote', '#btn-backup',
-  '[data-sol]', '[data-solloc]', '#btn-pedir', '#btn-pedir-locais',
-  '#aviso-pedir-locais', '#p-enviar'
+  '#btn-pedir', '#p-enviar', '#c-enviar'
 ].join(',');
 function demoAcao(el) {
   if (el.matches('#fc-novo, #btn-novo-contato, #btn-novo-util, [data-gerais-novo]')) return 'criar um contato';
@@ -2671,7 +2917,7 @@ function demoAcao(el) {
   if (el.matches('[data-del]')) return 'excluir este contato';
   if (el.matches('[data-conf]')) return 'marcar este contato como conferido';
   if (el.matches('[data-conf-i]')) return 'reconfirmar este contato';
-  if (el.matches('[data-sol], [data-solloc], #btn-pedir, #btn-pedir-locais, #aviso-pedir-locais, #p-enviar')) return 'enviar uma solicitação de acesso';
+  if (el.matches('#btn-pedir, #p-enviar, #c-enviar')) return 'enviar uma solicitação de acesso';
   if (el.matches('#btn-todas-lidas, #notifs [data-nid]')) return 'marcar notificações como lidas';
   if (el.matches('#usuarios [data-usu]')) return 'ativar ou desativar um usuário';
   if (el.matches('#pedidos button, #ped-aprovar-lote')) return 'aprovar ou recusar uma solicitação';

@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
-<link rel="stylesheet" href="style.css?v=56a06499">
+<link rel="stylesheet" href="style.css?v=a1681a99">
 </head>
 <body>
 <div class="app-container">
@@ -60,8 +60,9 @@
     </div>
   </aside>
   <main class="main-content" id="conteudo" tabindex="-1">
-    <div id="aviso-demo" class="aviso-demo hidden" role="status">
-      <b>Modo demonstração</b> — você pode navegar e consultar tudo; a escrita está desligada neste acesso. Os botões de ação continuam visíveis e mostram o que fariam no sistema real.
+    <div id="aviso-demo" class="aviso-demo hidden" role="note">
+      <span class="aviso-demo-texto"><b>Modo demonstração</b> — você pode navegar e consultar tudo; a escrita está desligada neste acesso. Os botões de ação continuam visíveis e mostram o que fariam no sistema real.</span>
+      <button type="button" class="aviso-demo-x" id="aviso-demo-x" aria-label="Fechar aviso de demonstração" title="Fechar aviso">×</button>
     </div>
     <section id="view-consulta">
       <div id="aviso-sem-escopo" class="hidden" style="margin:0 0 10px;padding:10px 14px;border:1px solid #fcd34d;background:#fffbeb;border-radius:10px;font-size:13px;color:#92400e;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -126,6 +127,7 @@
             </div>
           </div>
           <p class="hint" id="p-status"></p>
+          <p class="fa-demo-nota hidden" id="ped-demo-nota">No modo demonstração o envio do pedido está desligado. Preencha e marque os locais para ver o fluxo completo; no sistema real o botão “Enviar pedido” registraria a solicitação.</p>
           <div class="fa-acoes">
             <button id="p-cancel" class="btn-ghost dark">Cancelar</button>
             <button id="p-enviar" class="fa-btn">Enviar pedido</button>
@@ -134,24 +136,43 @@
       </div>
     </section>
     <section class="card hidden" id="view-dashboard">
-      <h1>Dashboard</h1>
-      <button class="btn-ghost dark noprint" onclick="window.print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Imprimir / Salvar PDF</button>
-      <p class="hint" id="dash-sub">Somente seus escopos.</p>
+      <div class="view-head">
+        <div>
+          <h1>Dashboard</h1>
+          <p class="hint" id="dash-sub">Somente seus escopos.</p>
+        </div>
+        <button class="btn-ghost dark noprint" onclick="window.print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Imprimir / Salvar PDF</button>
+      </div>
       <div class="dash-grid" id="dash-cards"></div>
-      <h2>Contatos por comarca (seu acesso)</h2>
-      <div id="dash-mun"></div>
-      <h2>Últimas alterações</h2>
-      <ul id="dash-ult"></ul>
+      <div id="dash-escopo" class="hidden">
+        <h2>Seus locais</h2>
+        <p class="hint">Apenas os locais em que você tem acesso. Use “Abrir na consulta” para ver os contatos.</p>
+        <div id="dash-escopo-lista" class="dash-escopo-grid"></div>
+      </div>
+      <div id="dash-admin">
+        <h2>Contatos por comarca (seu acesso)</h2>
+        <div id="dash-mun"></div>
+        <h2>Últimas alterações</h2>
+        <ul id="dash-ult"></ul>
+      </div>
     </section>
     <section class="card hidden" id="view-solicitacoes">
-      <h1>Solicitações de acesso</h1>
-      <div class="fc-lote-bar" id="ped-lote-bar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px">
-        <input id="ped-filtro" placeholder="Filtrar por nome ou e-mail…" aria-label="Filtrar solicitações"
-          style="padding:8px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;min-width:200px;flex:1;max-width:320px">
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#475569"><input type="checkbox" id="ped-todas" style="width:auto"> Todas</label>
-        <button class="btn-primary" id="ped-aprovar-lote" disabled>Aprovar selecionados</button>
+      <div class="view-head">
+        <div>
+          <h1>Solicitações de acesso</h1>
+          <p class="hint">Aprovar libera o escopo pedido. Recusar exige um motivo, que aparece para o solicitante.</p>
+        </div>
+        <span class="sol-resumo" id="ped-resumo"></span>
       </div>
-      <ul id="pedidos" class="rows"></ul>
+      <div class="sol-toolbar" id="ped-lote-bar">
+        <div class="sol-busca">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+          <input id="ped-filtro" class="sol-filtro" placeholder="Filtrar por nome ou e-mail…" aria-label="Filtrar solicitações">
+        </div>
+        <label class="sol-todas"><input type="checkbox" id="ped-todas"> Selecionar todas</label>
+        <button type="button" class="btn-primary" id="ped-aprovar-lote" disabled>Aprovar selecionados</button>
+      </div>
+      <ul id="pedidos" class="sol-lista"></ul>
     </section>
     <section class="card hidden" id="view-notificacoes">
       <h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> Notificações</h1>
@@ -171,8 +192,14 @@
       <ul id="usuarios" class="rows"></ul>
     </section>
     <section class="card hidden" id="view-meus-pedidos">
-      <h1>Meus pedidos</h1>
-      <ul id="meus-pedidos" class="rows"></ul>
+      <div class="view-head">
+        <div>
+          <h1>Meus pedidos</h1>
+          <p class="hint">Acompanhe as solicitações de novos locais e o resultado de cada uma.</p>
+        </div>
+        <button type="button" class="btn-primary" id="meus-novo">Solicitar acesso a locais</button>
+      </div>
+      <ul id="meus-pedidos" class="rows pedidos-rows"></ul>
     </section>
     <section class="card hidden" id="view-registro">
       <h1>Registro de alterações</h1>
@@ -444,6 +471,7 @@
     <h2>Solicitar acesso</h2>
     <p id="conf-texto"></p>
     <label>Motivo<input id="c-motivo"></label>
+    <p class="fa-demo-nota hidden" id="c-demo-nota">No modo demonstração a confirmação está desligada; o pedido não seria enviado.</p>
     <div class="modal-actions">
       <button id="c-cancel" class="btn-ghost">Cancelar</button>
       <button id="c-enviar" class="btn-primary">Confirmar solicitação</button>
@@ -453,6 +481,6 @@
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="mapa.js?v=5a16695b"></script>
-<script src="admin.js?v=ca871c98"></script>
+<script src="admin.js?v=2b79aacf"></script>
 </body>
 </html>
