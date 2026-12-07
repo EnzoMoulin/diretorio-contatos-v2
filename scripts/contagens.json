@@ -1,24 +1,24 @@
 {
-  "_comentario": "Fonte única das contagens declaradas. Se um teste entra ou sai, este arquivo muda primeiro, e `conferir-contagens.py` obriga README, cartilha, PDF e o rótulo do medir-modos-testes.sh a acompanhar. Valores medidos em 03/12/2026, nas três configurações (ver README, seção de testes).",
-  "casos": 97,
+  "_comentario": "Fonte única das contagens declaradas. Se um teste entra ou sai, este arquivo muda primeiro, e `conferir-contagens.py` obriga README, cartilha, PDF e o rótulo do medir-modos-testes.sh a acompanhar. Valores medidos em 07/12/2026, nas três configurações (ver README, seção de testes).",
+  "casos": 102,
   "pernas": [
     {
       "nome": "modo 1 + ADMIN_EMAILS",
-      "rodando": 97,
+      "rodando": 102,
       "skipped": 1,
-      "ran": 98
+      "ran": 103
     },
     {
       "nome": "modo 1 sem ADMIN_EMAILS",
-      "rodando": 96,
+      "rodando": 101,
       "skipped": 2,
-      "ran": 98
+      "ran": 103
     },
     {
       "nome": "modo 0 + ADMIN_EMAILS",
-      "rodando": 97,
+      "rodando": 102,
       "skipped": 2,
-      "ran": 99
+      "ran": 104
     }
   ],
   "fumaca": 44,
