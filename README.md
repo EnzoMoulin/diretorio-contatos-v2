@@ -65,10 +65,11 @@ Capturas de **06/12/2026**, no estado atual do código — não são do MVP em A
 
 #### Área administrativa (dono do demo)
 ![Painel](docs/img/admin-painel.png)
-![Dashboard do gestor, restrito ao escopo de Vitória](docs/img/admin-gestor.png)
-<sub>O mesmo Dashboard muda de recorte com o perfil: o admin vê a base inteira; o
-gestor vê só as raízes do seu escopo (aqui, a comarca de Vitória) e o que cada uma
-contém. “Abrir na consulta” leva ao nível correspondente sem misturar os locais.</sub>
+![Minha gestão do gestor, com as raízes do escopo de Vitória](docs/img/admin-gestor.png)
+<sub>O gestor entra na aba **Minha gestão**, separada da consulta pública: ela lista só as
+raízes do escopo (aqui, a comarca de Vitória) e o que cada uma contém. “Abrir na consulta”
+leva ao nível correspondente sem misturar os locais. O admin mantém o **Dashboard** com a
+base inteira.</sub>
 ![Solicitações de acesso](docs/img/admin-solicitacoes.png)
 <sub>Captura de **Solicitações de acesso** com dois pedidos fictícios
 (Marina Alves, comarca de Vitória; Rafael Gomes, unidade) pendentes — é o
@@ -238,10 +239,13 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   cada boot, então a trilha nasce com registros **fictícios de demonstração** — o servidor
   manda a flag `demonstracao` e o card declara isso no rodapé; base já existente nunca
   ganha linha inventada
-- **Dashboard** (admin e gestor com escopo): cards de comarcas, fóruns, unidades, setores,
-  contatos e pendências; para o gestor, a seção **Seus locais** lista só as raízes do
-  escopo (comarca, fórum, unidade ou setor) e o botão **Abrir na consulta** leva ao nível
-  correspondente. Admin vê o gráfico por comarca; o recorte é sempre o escopo de quem olha.
+- **Minha gestão** (gestor): aba própria, separada da consulta pública, que lista só as
+  raízes do escopo (comarca, fórum, unidade ou setor), com os totais de cada uma e o botão
+  **Abrir na consulta** para o nível correspondente. É onde o gestor cai ao entrar; o
+  visitante sem escopo não vê a aba.
+- **Dashboard** (admin): cards de comarcas, fóruns, unidades, setores, contatos e
+  pendências, gráfico de contatos por comarca e últimas alterações. O recorte é sempre o
+  escopo de quem olha; o gestor usa **Minha gestão** para a lista das raízes.
 - **Meus pedidos**: lista os pedidos do próprio usuário com status (pendente, aprovado,
   recusado), motivo da recusa e data; o CTA **Solicitar acesso a locais** abre o formulário
   já no modo de ampliação, sem passar pela tela de primeiro acesso.
@@ -383,7 +387,7 @@ checklist de validação estão na [cartilha de deploy](docs/cartilha-deploy.htm
 ## Como avaliar (2 minutos)
 1. Abra a [página pública](https://diretorio-contatos-v2.onrender.com/) (sem login): clique no mapa, use a busca, favorite e imprima um contato.
 2. Navegue comarca → fórum → unidade → setor: a consulta é o produto, e a árvore abre no nível que você clicar.
-3. Para o painel, clique em **Acesso administrativo** — no rodapé da barra lateral da consulta ou no rodapé da página — e escolha **administrador** ou **gestor** no portão. O demo é **somente leitura**: a escrita fica desligada e cada botão explica o que faria; um pedido de acesso feito com conta Google real fica pendente, esperando aprovação manual, como em produção. As telas de gestão — painel, solicitações com pedido pendente, registro de alterações, usuários — estão nas capturas do topo.
+3. Para o painel, clique em **Acesso administrativo** — no rodapé da barra lateral da consulta ou no rodapé da página — e escolha **administrador** ou **gestor** no portão. O demo é **somente leitura**: a escrita fica desligada e cada botão explica o que faria; um pedido de acesso feito com conta Google real fica pendente, esperando aprovação manual, como em produção. O gestor cai em **Minha gestão**, com as raízes do escopo dele separadas da consulta; o admin vê o **Dashboard** com a base inteira. As telas de gestão — minha gestão, painel, solicitações com pedido pendente, registro de alterações, usuários — estão nas capturas do topo.
 4. Quer ver o app em 42 segundos? O [screencast](#demonstração) e as capturas estão no topo do README. O arquivo é conferível: na raiz do repositório, `sha256sum -c docs/demo-fluxo.sha256` responde `docs/demo-fluxo.mp4: OK` — `SUCESSO` se o sistema estiver em português. Qualquer outra resposta significa que o arquivo não é o que foi gravado.
 5. Para ver o fluxo ao vivo (login, aprovação, edição com registro), me chame no LinkedIn ([linkedin.com/in/enzodadaltomoulin](https://linkedin.com/in/enzodadaltomoulin)).
 
