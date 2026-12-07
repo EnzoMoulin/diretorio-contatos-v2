@@ -46,6 +46,7 @@ Endpoints principais (tabela completa e campos: README.md › Endpoints):
 
 import functools
 import hashlib
+import hmac
 import json
 import os
 import secrets
@@ -407,10 +408,10 @@ def confere_senha(guardada, senha):
             _, it, salt, hexd = g.split("$")
             dk = hashlib.pbkdf2_hmac("sha256", str(senha or "").encode("utf-8"),
                                      bytes.fromhex(salt), int(it))
-            return dk.hex() == hexd
+            return hmac.compare_digest(dk.hex(), hexd)
         except Exception:
             return False
-    return g == sha(senha)
+    return hmac.compare_digest(g, sha(senha))
 
 
 def precisa_upgrade_hash(guardada):
@@ -1338,6 +1339,43 @@ def eh_admin(con, uid):
     return bool(linha and linha[0])
 
 
+def usuario_google(con, email):
+    """Resolve (ou cria) a conta a que a sessão Google corresponde.
+
+    Devolve `(linha, motivo)`. Conta nova nasce visitante (só consulta); admin
+    vem exclusivamente da allowlist ADMIN_EMAILS. `motivo` é a recusa: conta
+    desativada (`ativo=0`) ou não aprovada não ganha sessão, tenha ela cadastro
+    ou não — a checagem mora aqui para o callback não depender de o e-mail ser
+    inédito.
+    """
+    linha = con.execute(
+        "SELECT * FROM usuarios WHERE lower(email)=?", (email,)).fetchone()
+    if linha:
+        if not linha["aprovado"]:
+            return None, "pendente"
+        if not linha["ativo"]:
+            return None, "desativado"
+        if email in ADMIN_EMAILS and not linha["admin"]:
+            # Allowlist manda: quem já tinha conta sobe para admin.
+            con.execute("UPDATE usuarios SET admin=1 WHERE id=?", (linha["id"],))
+            linha = con.execute(
+                "SELECT * FROM usuarios WHERE id=?", (linha["id"],)).fetchone()
+        return linha, None
+    base = email.split("@")[0]
+    nm, i = base, 0
+    while con.execute("SELECT 1 FROM usuarios WHERE usuario=?",
+                      (nm,)).fetchone():
+        i += 1
+        nm = f"{base}{i}"
+    con.execute(
+        "INSERT INTO usuarios (usuario, senha_sha256, aprovado, admin, email)"
+        " VALUES (?,?,?,?,?)",
+        (nm, gerar_hash("google-oauth:" + secrets.token_hex(16)), 1,
+         1 if email in ADMIN_EMAILS else 0, email))
+    return con.execute(
+        "SELECT * FROM usuarios WHERE usuario=?", (nm,)).fetchone(), None
+
+
 def log(con, acao, contato_id=None, detalhe="", usuario_id=None):
     """Registra auditoria. `usuario_id` é quem fez a ação; None quando não há
     pessoa por trás (base inicial, aprovação automática da simulação).
@@ -1497,7 +1535,7 @@ class Handler(BaseHTTPRequestHandler):
     def _escopo(self, con, uid):
         """Acessos do usuário: 'all' (admin) ou lista {nivel, alvo_id}."""
         u = self._user(con, uid)
-        if not u or not u["aprovado"]:
+        if not u or not u["aprovado"] or not u["ativo"]:
             return None
         if u["admin"]:
             return "all"
@@ -1659,38 +1697,20 @@ class Handler(BaseHTTPRequestHandler):
                                    "Use uma conta Google com e-mail verificado.")
             con = get_db()
             try:
-                row = con.execute(
-                    "SELECT * FROM usuarios WHERE lower(email)=? AND aprovado=1",
-                    (email,)).fetchone()
-                if not row:
-                    # Sem cadastro: entra como visitante (só consulta). Admin vem
-                    # exclusivamente da allowlist ADMIN_EMAILS.
-                    base = email.split("@")[0]
-                    nm, i = base, 0
-                    while con.execute(
-                            "SELECT 1 FROM usuarios WHERE usuario=?",
-                            (nm,)).fetchone():
-                        i += 1
-                        nm = f"{base}{i}"
-                    con.execute(
-                        "INSERT INTO usuarios (usuario, senha_sha256, aprovado,"
-                        " admin, email) VALUES (?,?,?,?,?)",
-                        (nm, gerar_hash("google-oauth:" + secrets.token_hex(16)), 1,
-                         1 if email in ADMIN_EMAILS else 0, email))
-                    con.commit()
-                    row = con.execute(
-                        "SELECT * FROM usuarios WHERE lower(email)=? AND aprovado=1 AND ativo=1",
-                        (email,)).fetchone()
-                elif email in ADMIN_EMAILS and not row["admin"]:
-                    # Allowlist manda: quem já tinha conta sobe para admin.
-                    con.execute("UPDATE usuarios SET admin=1 WHERE id=?", (row["id"],))
-                    con.commit()
-                    row = con.execute(
-                        "SELECT * FROM usuarios WHERE id=?", (row["id"],)).fetchone()
-                if not row:
+                row, motivo = usuario_google(con, email)
+                con.commit()
+                if motivo == "desativado":
                     con.close()
                     return self._page(403, "Acesso desativado",
                                       "Sua conta foi desativada pelo administrador.")
+                if motivo == "pendente":
+                    con.close()
+                    return self._page(403, "Aguardando aprovação",
+                                      "Sua conta ainda não foi liberada pelo administrador.")
+                if not row:
+                    con.close()
+                    return self._page(403, "Acesso indisponível",
+                                      "Não foi possível liberar sua conta. Tente de novo.")
                 tok = secrets.token_hex(16)
                 SESSIONS[tok] = row["id"]
                 con.execute("UPDATE usuarios SET ultimo_login=datetime('now') WHERE id=?", (row["id"],))
@@ -2431,6 +2451,12 @@ class Handler(BaseHTTPRequestHandler):
                 corpo = self._body()
                 ativo = 1 if (corpo or {}).get("ativo") else 0
                 con.execute("UPDATE usuarios SET ativo=? WHERE id=?", (ativo, alvo))
+                if not ativo:
+                    # Desativar corta a sessão na hora: o token de quem foi
+                    # desligado não sobrevive até o próximo logout.
+                    for tok_sessao, dono in list(SESSIONS.items()):
+                        if dono == alvo:
+                            SESSIONS.pop(tok_sessao, None)
                 log(con, "ativo", None, f"usuário {alvo} -> ativo={ativo}", uid)
                 con.commit()
                 return self._json({"ok": True})
