@@ -182,6 +182,11 @@ async function main() {
     conferir(/automática/.test(avisoAuto),
       'o aviso de acesso segue o servidor (modo automático): ' + avisoAuto.slice(0, 60));
 
+    // O admin cai no Dashboard; a consulta — onde ficam a fila e a árvore — é
+    // o próximo clique, como no uso real. O teste não depende da view inicial.
+    await pagina.locator('[data-view="consulta"]').click();
+    await pagina.waitForSelector('#lista .fc-card', { timeout: 15000 });
+
     console.log('\n2) clique em Reconfirmar');
     const botao = pagina.locator('#fc-antigos');
     await botao.click();
@@ -325,8 +330,13 @@ async function main() {
     // por largura — e o único jeito de o CI notar se uma regra futura desfizer
     // o alvo de toque de 44 px, porque no desktop (o que a fumaça media até
     // aqui) tudo continua idêntico.
-    await pagina.setViewportSize({ width: 390, height: 844 });
+    // O admin entra no Dashboard; a consulta (onde fica a barra) é aberta no
+    // desktop e só então a tela encolhe, porque abaixo de 900 px o menu vira
+    // gaveta e não estaria clicável.
     await pagina.goto(base + '/admin', { waitUntil: 'domcontentloaded' });
+    await pagina.waitForSelector('#lista .fc-card', { state: 'attached', timeout: 20000 });
+    await pagina.locator('[data-view="consulta"]').click();
+    await pagina.setViewportSize({ width: 390, height: 844 });
     await pagina.waitForSelector('#fc-antigos:not([disabled])', { timeout: 20000 });
     await pagina.locator('#fc-antigos').click();
     await pagina.waitForSelector('#fc-busca-resultados [data-reconf-i="0"]', { timeout: 15000 });
