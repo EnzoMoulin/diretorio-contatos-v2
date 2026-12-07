@@ -30,3 +30,14 @@ services:
       # Sem ele não há login Google e o admin fica inacessível no demo.
       - key: GOOGLE_CLIENT_JSON
         sync: false
+      # E-mail por API HTTP: o plano free bloqueia SMTP (25/465/587). O padrão é
+      # o Brevo; Resend funciona com EMAIL_PROVEDOR=resend. Sem chave, os avisos
+      # ficam só dentro do sistema e a aprovação segue normalmente.
+      - key: EMAIL_PROVEDOR
+        value: brevo
+      # Remetente verificado no painel do provedor (não é segredo, mas muda por
+      # conta — por isso fica no painel junto com a chave).
+      - key: EMAIL_FROM
+        sync: false
+      - key: EMAIL_API_KEY
+        sync: false

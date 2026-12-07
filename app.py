@@ -439,29 +439,54 @@ def invalidar_hierarquia():
     _hierarquia_montada.cache_clear()
 
 
+_EMAIL_URLS = {
+    "brevo": "https://api.brevo.com/v3/smtp/email",
+    "resend": "https://api.resend.com/emails",
+}
+
+
+def _email_payload(provedor, remetente, dests, subject, body):
+    """Corpo JSON de cada provedor. Só o formato muda; o resto do app não vê."""
+    if provedor == "resend":
+        return {"from": remetente, "to": dests, "subject": subject, "text": body}
+    return {
+        "sender": {"email": remetente, "name": "Diretório de Contatos"},
+        "to": [{"email": d} for d in dests],
+        "subject": subject,
+        "textContent": body,
+    }
+
+
 def _send_email(to_addrs, subject, body):
-    """E-mail real via SMTP (env SMTP_HOST/PORT/USER/PASS/FROM). Sem SMTP
-    configurado, retorna False e o aviso fica só dentro do sistema."""
-    host = os.environ.get("SMTP_HOST", "")
-    if not host:
+    """E-mail real por API HTTP (env EMAIL_API_KEY/EMAIL_FROM/EMAIL_PROVEDOR).
+
+    O Render free bloqueia as portas 25/465/587, então o envio é HTTP —
+    `smtplib` nunca funcionaria no demo. Sem chave configurada, retorna False e
+    o aviso fica só dentro do sistema. Qualquer falha de rede também retorna
+    False: envio de aviso nunca interrompe a aprovação que o chamou.
+    """
+    chave = os.environ.get("EMAIL_API_KEY", "").strip()
+    remetente = os.environ.get("EMAIL_FROM", "").strip()
+    if not chave or not remetente:
+        return False
+    dests = [d.strip() for d in (to_addrs if isinstance(to_addrs, list) else [to_addrs])
+             if d and d.strip()]
+    if not dests:
+        return False
+    provedor = os.environ.get("EMAIL_PROVEDOR", "brevo").strip().lower()
+    url = _EMAIL_URLS.get(provedor)
+    if not url:
         return False
     try:
-        import smtplib
-        from email.mime.text import MIMEText
-        port = int(os.environ.get("SMTP_PORT", "587"))
-        user = os.environ.get("SMTP_USER", "")
-        pwd = os.environ.get("SMTP_PASS", "")
-        dests = to_addrs if isinstance(to_addrs, list) else [to_addrs]
-        msg = MIMEText(body, "plain", "utf-8")
-        msg["Subject"] = subject
-        msg["From"] = os.environ.get("SMTP_FROM", user)
-        msg["To"] = ", ".join(dests)
-        with smtplib.SMTP(host, port, timeout=20) as s:
-            s.starttls()
-            if user:
-                s.login(user, pwd)
-            s.send_message(msg)
-        return True
+        dados = json.dumps(_email_payload(provedor, remetente, dests, subject, body)).encode("utf-8")
+        cabecalhos = {"Content-Type": "application/json", "Accept": "application/json"}
+        if provedor == "resend":
+            cabecalhos["Authorization"] = "Bearer " + chave
+        else:
+            cabecalhos["api-key"] = chave
+        req = urllib.request.Request(url, data=dados, headers=cabecalhos, method="POST")
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return 200 <= resp.status < 300
     except Exception:
         return False
 
@@ -2024,7 +2049,8 @@ class Handler(BaseHTTPRequestHandler):
                 me = dict(row)
                 esc = self._escopo(con, uid)
                 me["escopo"] = "all" if esc == "all" else (esc or [])
-                me["email_ok"] = bool(os.environ.get("SMTP_HOST", ""))
+                me["email_ok"] = bool(os.environ.get("EMAIL_API_KEY", "").strip()
+                                      and os.environ.get("EMAIL_FROM", "").strip())
                 # Só o dono do ambiente (allowlist) vê a caixa de Administrador.
                 me["pode_admin"] = str(row["email"] or "").strip().lower() in ADMIN_EMAILS
                 # A interface usa isto para não prometer aprovação automática
