@@ -17,7 +17,7 @@ contagem diferente da esperada. O `medir-modos-testes.sh` roda as três pernas d
 uma vez e é a ferramenta certa quando o número precisa ser remedido de propósito,
 não para conferir o estado a cada mudança.
 
-Os módulos são os `tests/test_*.py` — 16 arquivos — mais `tests/base.py`, que traz
+Os módulos são os `tests/test_*.py` — 18 arquivos — mais `tests/base.py`, que traz
 o `setUp` de banco temporário compartilhado. A lista não é copiada aqui de
 propósito: a versão anterior desta linha ainda citava `test_api` e
 `test_historico`, que não existem há semanas. `ls tests/test_*.py` é a lista.
@@ -58,6 +58,58 @@ fila e a fechava no mesmo clique, porque o listener de "clique fora" da busca n�
 distinguia o botão da área de resultados. O `stopPropagation` está comentado no
 `admin.js` para ninguém refazer o caminho.
 
+## Cobertura de linha (medida em 07/12/2026)
+
+O número é do **`app.py`**, e só existe se o **servidor** rodar sob `coverage`: os
+testes batem na API por HTTP, então medir só a suíte mede o cliente, não o
+servidor. Numa cópia do working tree:
+
+```bash
+uv venv /tmp/cov && uv pip install --python /tmp/cov/bin/python coverage
+cd /tmp/copia
+printf 'sigterm = true\nparallel = true\nsource = app\n' > .coveragerc
+COVERAGE_FILE=$PWD/.coverage SIMULACAO_AUTO_APROVAR=1 DEMO_LOGIN=1 \
+  ADMIN_EMAILS=dono@exemplo.jus.br /tmp/cov/bin/python -m coverage run --parallel-mode app.py &
+COVERAGE_FILE=$PWD/.coverage SIMULACAO_AUTO_APROVAR=1 DEMO_LOGIN=1 \
+  ADMIN_EMAILS=dono@exemplo.jus.br BASE_API=http://127.0.0.1:8000 \
+  /tmp/cov/bin/python -m coverage run --parallel-mode -m unittest discover -s tests -t .
+kill %1 && /tmp/cov/bin/python -m coverage combine
+/tmp/cov/bin/python -m coverage report -m --include='*/app.py'
+```
+
+Resultado: **1.105 de 1.548 statements (71%)**, com `Ran 103` e `OK (skipped=1)`.
+As 443 linhas descobertas estão concentradas em `do_POST` (147) e `do_GET` (126)
+— login Google/OAuth e logout, login de demonstração, ramos de erro 400/401/403,
+download de backup e assets servidos por rota. Nenhum caminho de leitura pública
+ficou de fora; o que falta é ramo de erro e integração externa. Frontend não
+entra: cobertura de linha aqui é Python.
+
+O `sigterm = true` é o detalhe que faz o número existir: sem ele, o `coverage`
+não grava os dados quando o servidor recebe SIGTERM, e o relatório sai com ~27%
+— o `app.py` do processo de teste, não o do servidor.
+
+## Latência sob carga (local, 07/12/2026)
+
+`ab -n 2000 -c 20` contra uma cópia recém-semeada, em loopback, na máquina de
+desenvolvimento (8 núcleos, 9 GiB, kernel 7.0.0-44, Python 3.15.2). Não é o
+Render: lá o free tem 0,1 vCPU e cold start, então o número serve para comparar
+mudanças de código, não como promessa de produção.
+
+| Rota | Resposta | req/s | p50 | p95 | p99 | máx |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `/api/hierarquia` | 686.553 B | 490 | 40 ms | 47 ms | 51 ms | 56 ms |
+| `/api/busca?q=cartorio` | 952 B | 729 | 27 ms | 34 ms | 39 ms | 46 ms |
+
+Zero falhas em 2.000 requisições em cada rota. `/api/hierarquia` responde do
+`lru_cache`: mede o processo entregando o JSON já montado, e a primeira chamada
+de um processo novo (que paga a montagem) não está nesse número. `/api/busca`
+mede FTS5 + montagem da resposta a cada requisição.
+
+```bash
+ab -n 2000 -c 20 http://127.0.0.1:8000/api/hierarquia
+ab -n 2000 -c 20 'http://127.0.0.1:8000/api/busca?q=cartorio'
+```
+
 ## Cache dos estáticos (`?v=`)
 
 Cada asset referenciado nos HTML carrega `?v=` com os oito primeiros caracteres do
@@ -72,10 +124,10 @@ navegador servir a versão velha — e o teste manual concluir que "não funcion
   com o conteúdo entregue; HTML nunca é cacheado, porque é ele que carrega a versão
   nova.
 
-## De onde vem o 97
+## De onde vem o 102
 
-**97 é `Ran − skipped`, não a contagem de métodos no disco.** Quem conta
-`def test_` na árvore chega a **101** — e é aí que o número anunciado no currículo
+**102 é `Ran − skipped`, não a contagem de métodos no disco.** Quem conta
+`def test_` na árvore chega a **106** — e é aí que o número anunciado no currículo
 parece não fechar.
 
 A diferença não é código morto: são as duas classes que existem para provar a
@@ -87,28 +139,26 @@ configuração oposta, e elas nunca rodam junto com o resto.
 | `TestAdminPorAllowlist` | 2 | `SIMULACAO_AUTO_APROVAR=1` | a classe inteira é pulada |
 
 E aí entra a contabilidade do `unittest`: **classe pulada no `setUpClass` vira um
-objeto só**, não três nem dois. Por isso o rodapé imprime `Ran 98` numa perna e
-`Ran 99` na outra — nunca 101 —, e é `Ran − skipped` que fecha em 97.
+objeto só**, não três nem dois. Por isso o rodapé nunca soma 106 e é
+`Ran − skipped` que fecha a conta.
 
-Medido nas três pernas em 03/12/2026:
+Medido nas três pernas em 07/12/2026, com Python 3.15.2:
 
 | Perna | objetos (`Ran`) | `skipped` | rodando |
 | :--- | ---: | ---: | ---: |
-| modo 1 + `ADMIN_EMAILS` | 98 | 1 | **97** |
-| modo 1 sem `ADMIN_EMAILS` | 98 | 2 | 96 |
-| modo 0 + `ADMIN_EMAILS` | 99 | 2 | **97** |
+| modo 1 + `ADMIN_EMAILS` | 103 | 1 | **102** |
+| modo 1 sem `ADMIN_EMAILS` | 103 | 2 | 101 |
+| modo 0 + `ADMIN_EMAILS` | 104 | 2 | **102** |
 
-Conta fechada: no modo 1, 101 métodos menos os três de `TestSomenteLeitura`, que a
-classe pulada absorve num objeto (98 objetos), menos esse objeto pulado = 97. No
-modo 0 são os dois de `TestAdminPorAllowlist` absorvidos (99 objetos), menos dois
-pulados — a classe e o caso que exige a flag em 1 — = 97. Ou seja: o "4 de
-diferença" até 101 não é o mesmo 4 nas duas pernas.
+Além das duas classes, o modo 0 pula `test_cadeia_completa_com_limpeza`; o modo 1
+sem `ADMIN_EMAILS` pula `test_admin_na_allowlist_recebe_admin`. Nenhum dos dois é
+caso morto: cada um prova uma configuração que o CI publica.
 
-**Regra prática:** o número publicável é **97** e ele só sai de `Ran − skipped`.
-`grep -c 'def test_'` dá 101 e não serve para conferir CV, README nem cartilha: a
+**Regra prática:** o número publicável é **102** e ele só sai de `Ran − skipped`.
+`grep -c 'def test_'` dá 106 e não serve para conferir CV, README nem cartilha: a
 fonte é `scripts/contagens.json`, remedida pelo `medir-modos-testes.sh`. Este
 arquivo entra na varredura do `conferir-contagens.py`, então qualquer número
-seguido de "casos" aqui tem de ser 97.
+seguido de "casos" aqui tem de ser 102.
 
 ## Conferência de contagens
 
@@ -119,7 +169,7 @@ fumaça, o PDF da cartilha e os rótulos do `medir-modos-testes.sh`, e falha qua
 discordam. Na mesma passada ele confere os **links de documentação**: todo link
 relativo em `.md` e `.html` versionado — `href`, `src` e `[texto](alvo)` — tem de
 apontar para alvo existente e, quando mira um `.md` com âncora, para um título que
-gere aquela âncora. Renomear a seção *De onde vem o 97*, uma captura que o README
+gere aquela âncora. Renomear a seção *De onde vem o 102*, uma captura que o README
 mostra ou o `admin.js` que o `frontend` carrega reprova o CI em vez de deixar o link
 apontando para o vazio. `--medir` roda a suíte nas três pernas em vez de confiar no
 que está

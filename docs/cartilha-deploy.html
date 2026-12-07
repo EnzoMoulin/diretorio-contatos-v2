@@ -32,6 +32,7 @@
               border:0.7pt solid #9aa5a2; border-radius:2pt; background:#fff}
   .cols{columns:2; column-gap:16pt}
   .pillw{background:#fdf6e8; border-color:#ead7ac; color:#8a5c07}
+  @media print{ .sig{margin-top:8pt; padding-top:4pt;} }
 </style>
 </head>
 <body>
@@ -68,7 +69,7 @@
     <tr><td><span class="mono">ADMIN_EMAILS</span></td><td>Define quem é administrador</td><td>O sistema abre, mas ninguém administra</td></tr>
     <tr><td><span class="mono">APP_BASE_URL</span></td><td>Monta links de e-mail e o retorno do login</td><td>Links apontam para <span class="mono">localhost</span></td></tr>
   </table>
-  <div class="callout"><b>O que já está pronto:</b> <a href="testes.md#de-onde-vem-o-97">97 casos de teste
+  <div class="callout"><b>O que já está pronto:</b> <a href="testes.md#de-onde-vem-o-102">102 casos de teste
   automatizados</a> — e o doc explica de onde vem esse número, porque o rodapé do
   <span class="mono">unittest</span> não conta métodos — e um teste de fumaça
   que abre o navegador e clica no fluxo do admin — e que no fim reinicia em somente
@@ -78,7 +79,7 @@
   (<span class="mono">LOCAL_LOGIN=0</span>). Falta apenas a configuração de painel descrita aqui.<br>
   <b>Os três scripts de teste, um a um:</b> <a href="testes.md">docs/testes.md</a> — o que cada um
   cobre, o cache <span class="mono">?v=</span>, a conferência de contagens que roda antes
-  dos testes e a conta de onde vêm os 97.</div>
+  dos testes e a conta de onde vêm os 102.</div>
 </section>
 
 <!-- ================= 1 ================= -->
@@ -124,11 +125,11 @@
 
   <div class="step"><div class="n">C</div><div class="b">
     <h4>Envio de e-mail</h4>
-    <p>O código de aprovação e recusa já chama o envio, mas as variáveis <span class="mono">SMTP_HOST</span>,
-    <span class="mono">SMTP_PORT</span>, <span class="mono">SMTP_USER</span>, <span class="mono">SMTP_PASS</span> e
-    <span class="mono">SMTP_FROM</span> ainda não estão definidas. Sem elas, nada é enviado e o pedido continua
-    registrado no painel.</p>
-    <p><b>Decisão:</b> publicar sem e-mail (padrão) ou configurar o SMTP neste mesmo passo.</p>
+    <p>A aprovação e a recusa chamam o envio por <b>API HTTP</b> (Brevo, padrão, ou Resend):
+    o plano free do Render bloqueia SMTP. Sem <span class="mono">EMAIL_API_KEY</span> e
+    <span class="mono">EMAIL_FROM</span> no painel, nada é enviado — e a aprovação não falha.
+    <span class="mono">EMAIL_PROVEDOR=resend</span> troca o provedor.</p>
+    <p><b>Decisão:</b> publicar sem e-mail (padrão) ou configurar a chave neste mesmo passo.</p>
   </div></div>
 </section>
 
@@ -270,7 +271,7 @@
     <tr><td class="l">URL pública</td><td><span class="blank"></span></td></tr>
     <tr><td class="l">Admin da allowlist</td><td><span class="blank"></span></td></tr>
     <tr><td class="l">Aprovação de acesso (0 = manual)</td><td><span class="blank"></span></td></tr>
-    <tr><td class="l">SMTP configurado</td><td><span class="blank"></span></td></tr>
+    <tr><td class="l">Provedor de e-mail (opcional)</td><td><span class="blank"></span></td></tr>
     <tr><td class="l">Checklist da seção 05</td><td><span class="blank"></span></td></tr>
     <tr><td class="l">Observações</td><td><span class="blank"></span><br><span class="blank"></span></td></tr>
   </table>
@@ -290,7 +291,7 @@
     <tr><td class="mono">PYTHON_VERSION</td><td>render.yaml</td><td>sim</td><td>fixa a versão do Python do runtime</td></tr>
     <tr><td class="mono">NOTIFY_EMAILS</td><td>painel Render</td><td>não</td><td>destinatários de avisos internos</td></tr>
     <tr><td class="mono">GOOGLE_TEST_EMAILS</td><td>painel Render</td><td>não</td><td>contas liberadas em modo de teste local</td></tr>
-    <tr><td class="mono">SMTP_HOST · PORT · USER · PASS · FROM</td><td>painel Render (segredo)</td><td>não</td><td>envio de e-mail de aprovação e recusa</td></tr>
+    <tr><td class="mono">EMAIL_API_KEY · EMAIL_FROM · EMAIL_PROVEDOR</td><td>painel Render (segredo)</td><td>não</td><td>e-mail por API HTTP (Brevo ou Resend)</td></tr>
   </table>
   <p class="foot-note"><strong>Regra de ouro:</strong> segredo nunca entra no repositório. O que está versionado é
   apenas o desenho do serviço; credencial vive no painel.</p>

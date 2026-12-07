@@ -1882,7 +1882,7 @@ async function refresh() {
   }
   else $('conf-logado').classList.add('hidden');
   $('conf-email').textContent = !me ? 'Entre para ver o estado'
-    : (me.email_ok ? 'Configurado (envia de verdade)' : 'Só no sistema (sem SMTP)');
+    : (me.email_ok ? 'Configurado (envia de verdade)' : 'Só no sistema (sem provedor de e-mail)');
   await recarregarHierarquia(true);
   initMapa('map', 'map-msg', locsMapa(), nome => {
     const com = H.comarcas.find(x => !ehOrgao(x) && norm(x.nome) === norm(nome));
