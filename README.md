@@ -324,7 +324,7 @@ estáticos (`?v=`) e o bug que a fumaça pegou na primeira execução estão em
 Nada entra na `master` por push direto. O caminho é sempre:
 
 ```
-issue (problema) → branch → commits semânticos → PR ("Closes #N") → CI verde → rebase merge
+issue (problema) → branch → commits semânticos → PR ("Closes #N") → CI verde → squash merge
 ```
 
 - **Issue primeiro.** Os formulários de bug e de ideia pedem problema, trade-off e definição de
