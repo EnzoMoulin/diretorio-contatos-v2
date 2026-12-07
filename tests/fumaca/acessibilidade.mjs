@@ -381,6 +381,10 @@ async function main() {
 
     console.log('\n2) painel do admin');
     await pagina.goto(base + '/admin', { waitUntil: 'domcontentloaded' });
+    // O admin entra no Dashboard; a consulta (árvore e controles de edição) é
+    // a tela medida aqui, então o teste navega até ela explicitamente.
+    await pagina.waitForSelector('#lista .fc-card', { state: 'attached', timeout: 30000 });
+    await pagina.locator('[data-view="consulta"]').click();
     await pagina.waitForSelector('#lista .fc-card', { timeout: 30000 });
     await pagina.waitForTimeout(800);
     await medirPagina(pagina, 'admin');

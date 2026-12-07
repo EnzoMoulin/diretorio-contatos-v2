@@ -1865,12 +1865,18 @@ async function refresh() {
   if (dentro && ehAdmin) carregarPedidos();
   aplicarAvisoAcesso();
   if (dentro) notifBadge(); else $('notif-count').textContent = '';
-  // O gestor já entra na área dele; a consulta pública fica a um clique no
-  // menu. Evita o pisca-pisca de abrir a consulta e trocar de view depois.
+  // Cada papel entra na visão que é dele: o gestor em Minha gestão, o admin no
+  // Dashboard (a base inteira) e o visitante sem escopo na consulta. A consulta
+  // fica a um clique no menu para todos. Evita o pisca-pisca de abrir a consulta
+  // e trocar de view depois.
   if (temEscopo) {
     VIEWS.forEach(v => { const s = $('view-' + v); if (s) s.classList.add('hidden'); });
     $('view-minha-gestao').classList.remove('hidden');
     marcarMenu('minha-gestao');
+  } else if (ehAdmin) {
+    VIEWS.forEach(v => { const s = $('view-' + v); if (s) s.classList.add('hidden'); });
+    $('view-dashboard').classList.remove('hidden');
+    marcarMenu('dashboard');
   } else {
     mostrarConsulta();
     marcarMenu('consulta');
@@ -1888,14 +1894,15 @@ async function refresh() {
     const com = H.comarcas.find(x => !ehOrgao(x) && norm(x.nome) === norm(nome));
     if (com) abrirComarca(com.id);
   });
-  // O gestor entra na própria área, não na consulta pública: "Minha gestão"
-  // existe justamente para separar o recorte dele da base inteira. Admin e
-  // visitante seguem na consulta, como antes.
+  // A view inicial já foi escolhida acima; aqui só carrega o conteúdo dela e
+  // remarca o menu, porque `recarregarHierarquia` passa por `renderInicio` e
+  // marca "Comarcas" como ativo. O admin precisa do resumo depois de `H`.
   if (temEscopo) {
     carregarMinhaGestao();
-    // `recarregarHierarquia` passa por `renderInicio`, que marca "Comarcas"
-    // como ativo; o gestor está em "Minha gestão" — remarca depois da carga.
     marcarMenu('minha-gestao');
+  } else if (ehAdmin) {
+    carregarDashboard();
+    marcarMenu('dashboard');
   }
 }
 $('btn-entrar').onclick = () => { $('modal-login').classList.remove('hidden'); $('l-status').textContent = ''; };

@@ -102,6 +102,11 @@ async function abrirAdmin(navegador, base, token, marcar) {
   pagina.on('pageerror', e => erros.push('pageerror: ' + e.message));
   await pagina.goto(base + '/admin', { waitUntil: 'domcontentloaded' });
   await pagina.waitForFunction(marcar, null, { timeout: 25000 });
+  // O admin entra no Dashboard e o gestor em Minha gestão; a fila e a árvore
+  // ficam na consulta, então o teste navega até ela como o usuário faria.
+  await pagina.locator('[data-view="consulta"]').click();
+  await pagina.waitForFunction(
+    () => document.querySelectorAll('#lista .fc-card').length > 0, null, { timeout: 15000 });
   return { pagina, ctx, erros };
 }
 
