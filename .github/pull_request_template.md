@@ -25,7 +25,7 @@ Closes #
 
 <!-- O CI roda o mesmo; aqui vai o que foi rodado na mão e o resultado medido. -->
 
-- [ ] `python3 -m unittest discover -s tests -t . -v` — *(97 casos)*
+- [ ] `python3 -m unittest discover -s tests -t . -v` — *(102 casos)*
 - [ ] `python3 scripts/conferir-contagens.py` — *(se o número de testes ou checagens mudou, `scripts/contagens.json` mudou primeiro)*
 - [ ] `cd tests/fumaca && node smoke.mjs` — *(quando o PR toca o frontend)*
 - [ ] `cd tests/fumaca && node acessibilidade.mjs` — *(quando o PR toca o frontend)*

@@ -6,7 +6,7 @@
 
 **O que este repositório é, em engenharia:** um diretório com quatro níveis
 hierárquicos e 856 nós, servindo 1.807 contatos na base de demonstração, em
-Python stdlib + SQLite, com busca FTS5 no servidor, API REST, 97 casos de teste
+Python stdlib + SQLite, com busca FTS5 no servidor, API REST, 102 casos de teste
 (`unittest`), fumaça em navegador real (Playwright) e CI em duas pernas. O domínio
 é o de um tribunal estadual; o modelo — consulta aberta, escrita restrita por
 nível — é o de qualquer rede com filiais, campi ou secretarias.
@@ -15,9 +15,10 @@ nível — é o de qualquer rede com filiais, campi ou secretarias.
 > (decisão de 12/11) vale para novas frentes: a evolução de produto acontece no
 > [v3](https://github.com/EnzoMoulin/diretorio-contatos-v3). Ajustes de demonstração pedidos pelo
 > dono entram aqui — a aba **Minha gestão** (06/12/2026) é um deles. Continua público como
-> evidência do arco v1→v2 e da declaração de que a interface parte da do v1. As lacunas de
-> evidência que restaram estão nas [issues](https://github.com/EnzoMoulin/diretorio-contatos-v2/issues)
-> — não há frente nova prevista além desses ajustes.
+> evidência do arco v1→v2 e da declaração de que a interface parte da do v1. As três lacunas de
+> evidência que restavam (cobertura de linha, latência sob carga e e-mail por API) foram medidas
+> em 07/12/2026 e estão em [`docs/testes.md`](docs/testes.md); não há issue aberta nem frente
+> nova prevista além dos ajustes de demonstração.
 
 > Case real de estágio em tribunal estadual: o MVP original (Google Apps Script + Google
 > Sheets) validou o fluxo a custo zero no ecossistema Workspace do tribunal;
@@ -51,16 +52,16 @@ Para quem for testar: na consulta, o link **Acesso administrativo** fica no roda
 
 [![Prévia do screencast: o portão do demo e a aba Minha gestão do gestor](docs/img/screencast.gif)](docs/demo-fluxo.mp4)
 
-<sub>**Prévia de 5,6 s.** O screencast completo tem **44 s**, sem áudio e com legendas,
+<sub>**Prévia de 5,7 s.** O screencast completo tem **44 s**, sem áudio e com legendas,
 gravado no modo do deploy (`SIMULACAO_AUTO_APROVAR=0`): o portão com os dois perfis de
-demonstração na barra lateral, a aba **Minha gestão** do gestor, a busca que leva ao setor
-(com o caminho completo e a fonte), a estrutura por comarca, o aviso de escrita desligada,
+demonstração na barra lateral, a aba **Minha gestão** do gestor, a busca com o caminho de
+cada resultado, o setor que ela abre (com a fonte no cartão), o aviso de escrita desligada,
 o painel, a trilha de 35 alterações por mês e a fila de reconfirmação. Clique na prévia para
 abrir o `mp4`; o hash do arquivo está em `docs/demo-fluxo.sha256` e o CI o confere a cada push.</sub>
 
 ### Capturas do v2
 
-Capturas de **06/12/2026**, no estado atual do código — não são do MVP em Apps Script.
+Capturas de **07/12/2026**, no estado atual do código — não são do MVP em Apps Script.
 
 ![Consulta no desktop](docs/img/desktop.png)
 ![Consulta no celular, com menu gaveta](docs/img/mobile.png)
@@ -79,7 +80,7 @@ comportamento do demo público, que sobe com `SIMULACAO_AUTO_APROVAR=0`: os pedi
 esperam a aprovação do dono, e só a aprovação concede edição. A tela mostra busca
 por nome/e-mail, seleção em lote com “Aprovar selecionados” desabilitado enquanto
 nada está marcado e o nível de cada pedido em badge. A imagem foi feita em
-ambiente local, com o login `admin` de teste.</sub>
+ambiente local, com o perfil de demonstração `admin`.</sub>
 
 ![Registro de alterações](docs/img/admin-registro.png)
 
@@ -94,7 +95,7 @@ completo, com as decisões e o que cada fase custou, vem em seguida.
 | Concorrência | `LockService` por execução | `ThreadingHTTPServer` + lock em escrita | PHP-FPM atrás do nginx, pool de conexões |
 | Busca | Substring no frontend | FTS5 no servidor + autocomplete com highlight | Ranking por relevância, tolerância a erro de digitação |
 | Auth | Sessão Google + planilha | Google OAuth + login local (só dev, `LOCAL_LOGIN`) com PBKDF2 | Expiração de sessão, papéis granulares |
-| Testes | Sem testes automatizados | 97 casos (`unittest`, banco temporário) + fumaça Playwright + CI em duas pernas | Cobertura medida e testes de contrato |
+| Testes | Sem testes automatizados | 102 casos (`unittest`, banco temporário) + fumaça Playwright + CI em duas pernas + cobertura de linha e latência medidas | Testes de contrato e carga no CI |
 | Hospedagem | Apps Script Web App publicado (`/exec`) | Render free — web service único, disco efêmero | Laravel + Blade/TALL num serviço Docker + Postgres gerenciado |
 
 > **Onde a v3 está (26/11/2026):** as telas de telefones, WhatsApp e e-mails com folha A4,
@@ -148,7 +149,7 @@ flowchart LR
 
 - **Reescrito do zero:** `http.server` + `sqlite3`, seed mascarado versionado, FTS5
   com triggers, PBKDF2, `VACUUM INTO` com download no admin, `lru_cache` com
-  invalidação, painel de alterações e obsoletos, 97 casos de teste em banco
+  invalidação, painel de alterações e obsoletos, 102 casos de teste em banco
   temporário e fumaça do admin num Chromium real (nos dois modos de aprovação).
 - **Portado fiel:** fluxo Comarca → Fórum → Unidade → Setor, regras de escopo por
   nível e UX das telas — iguais de propósito.
@@ -287,9 +288,9 @@ do **ambiente de quem roda**, não do processo que serve. A contagem muda por pe
 
 | Ambiente de quem roda | Resultado |
 |---|---|
-| `SIMULACAO_AUTO_APROVAR=1` com `ADMIN_EMAILS` | 97 rodando, 1 pulado (`Ran 98`) — o pulado é a classe `TestSomenteLeitura`, que só vale no modo 0 |
-| `SIMULACAO_AUTO_APROVAR=1` sem `ADMIN_EMAILS` | 96 rodando, 2 pulados (`Ran 98`) — a classe acima e `test_admin_na_allowlist_recebe_admin` |
-| `SIMULACAO_AUTO_APROVAR=0` com `ADMIN_EMAILS` | 97 rodando, 2 pulados (`Ran 99`) — `test_cadeia_completa_com_limpeza` e a classe `TestAdminPorAllowlist` |
+| `SIMULACAO_AUTO_APROVAR=1` com `ADMIN_EMAILS` | 102 rodando, 1 pulado (`Ran 103`) — o pulado é a classe `TestSomenteLeitura`, que só vale no modo 0 |
+| `SIMULACAO_AUTO_APROVAR=1` sem `ADMIN_EMAILS` | 101 rodando, 2 pulados (`Ran 103`) — a classe acima e `test_admin_na_allowlist_recebe_admin` |
+| `SIMULACAO_AUTO_APROVAR=0` com `ADMIN_EMAILS` | 102 rodando, 2 pulados (`Ran 104`) — `test_cadeia_completa_com_limpeza` e a classe `TestAdminPorAllowlist` |
 
 No modo 0 pulam `test_cadeia_completa_com_limpeza` e a classe
 `TestAdminPorAllowlist` inteira — **mesmo com `ADMIN_EMAILS` exportado**, porque a
@@ -300,7 +301,7 @@ pernas em paralelo.
 
 O número de casos vive em quatro lugares que não se leem entre si — este README, a
 cartilha em HTML, o PDF dela e o rótulo `esperado:` do `medir-modos-testes.sh` — e
-já divergiu duas vezes. `scripts/contagens.json` é a fonte única;
+já ficou para trás mais de uma vez. `scripts/contagens.json` é a fonte única;
 `scripts/conferir-contagens.py` varre **todo** `*.md` e `*.html` versionado atrás
 de "N casos" (documento novo entra na conferência sozinho), confere esta tabela, a
 fumaça, o PDF e os rótulos, e falha quando discordam. O CI roda isso antes dos
@@ -336,7 +337,7 @@ issue (problema) → branch → commits semânticos → PR ("Closes #N") → CI 
 
 | Job / passo de `.github/workflows/testes.yml` | O que prova |
 | :--- | :--- |
-| job `testes (SIMULACAO_AUTO_APROVAR=1)` | os 97 casos no modo de avaliação, com fila e aprovação ativas |
+| job `testes (SIMULACAO_AUTO_APROVAR=1)` | os 102 casos no modo de avaliação, com fila e aprovação ativas |
 | job `testes (SIMULACAO_AUTO_APROVAR=0)` | os mesmos casos no modo do demo publicado (somente leitura) |
 | job `fumaça do admin (navegador real)` | 44 checagens em Chromium de verdade: Reconfirmar, fila vazia, escopo parcial |
 | passo `acessibilidade medida`, no mesmo job | 10 checagens de nome acessível, foco por Tab e contraste WCAG AA nos dois temas |
@@ -346,10 +347,10 @@ número errado em documento não é problema que teste de comportamento resolva.
 
 ## Roadmap
 
-O que ainda não existe está nas [issues](https://github.com/EnzoMoulin/diretorio-contatos-v2/issues),
-com o motivo e a definição de pronto de cada item. As abertas hoje são as lacunas de evidência que
-impedem afirmar mais do que foi medido: cobertura de linha, teste de carga e e-mail por API HTTP
-(SMTP é bloqueado no Render free). O demo está no ar, em modo somente leitura.
+As três lacunas de evidência que existiam — cobertura de linha, latência sob carga e
+e-mail por API HTTP — foram medidas e fechadas em 07/12/2026; os números e os comandos
+estão em [`docs/testes.md`](docs/testes.md). Não há issue aberta. O demo está no ar, em
+modo somente leitura.
 
 A evolução de produto — busca com sinônimos, mapa, `/ramais`, paridade de contrato — está no
 repositório da v3, não aqui.
@@ -396,17 +397,18 @@ checklist de validação estão na [cartilha de deploy](docs/cartilha-deploy.htm
 Privacidade: o demo guarda o e-mail e o nome da sua conta Google só enquanto o servidor estiver ativo; o banco é recriado do seed a cada boot limpo, então esses dados somem no reinício. O que é tratado, por quê e por quanto tempo está na [Política de Privacidade](docs/privacidade.html) e nos [Termos de Uso](docs/termos.html).
 
 ## E-mail de verdade (opcional)
-Sem SMTP configurado, os avisos ficam só dentro do sistema. Para enviar de verdade
-(Gmail), crie uma **senha de app** em conta Google → Segurança → Verificação em 2
-etapas → Senhas de app e rode:
+Sem provedor configurado, os avisos ficam só dentro do sistema. O envio é por **API HTTP**
+(o plano free do Render bloqueia SMTP nas portas 25/465/587), com dois provedores
+embutidos: Brevo (padrão) e Resend. Crie a chave no painel do provedor, verifique o
+remetente e rode:
 ```bash
-SMTP_HOST=smtp.gmail.com SMTP_PORT=587 SMTP_USER=seu@gmail.com \
-SMTP_PASS=xxxx-xxxx-xxxx-xxxx SMTP_FROM=seu@gmail.com NOTIFY_EMAILS=seu@gmail.com \
-python3 app.py
+EMAIL_API_KEY=xkeysib-... EMAIL_FROM=avisos@seudominio.com EMAIL_PROVEDOR=brevo python3 app.py
 ```
-Pedido novo vai para os admins; aprovação, para o solicitante. Falha de envio nunca
-quebra o fluxo. No plano free do Render as portas SMTP são bloqueadas — lá o envio
-por API HTTP é pendência conhecida, e o demo simplesmente não manda e-mail.
+`EMAIL_PROVEDOR=resend` troca o endpoint; `EMAIL_FROM` precisa ser um remetente
+verificado na conta. Pedido novo vai para os admins; aprovação, para o solicitante.
+Falha de envio não quebra o fluxo: a função devolve `False`, a aprovação continua e o
+aviso fica no sistema. No Render, as três variáveis vão no painel (a chave nunca no
+repositório) e o `render.yaml` só declara os nomes.
 
 ## Login local (só dev/testes)
 O login por usuário/senha (`/api/login`, `admin`/`admin123`) existe para testes
