@@ -11,12 +11,13 @@ Python stdlib + SQLite, com busca FTS5 no servidor, API REST, 97 casos de teste
 é o de um tribunal estadual; o modelo — consulta aberta, escrita restrita por
 nível — é o de qualquer rede com filiais, campi ou secretarias.
 
-> **Status: repositório congelado para novas funcionalidades desde 19/11/2026 (decisão de 12/11) — fase 2 de um produto só.** Continua público como
-> evidência do arco v1→v2 e da declaração de que a interface parte da do v1; a evolução acontece no
-> [v3](https://github.com/EnzoMoulin/diretorio-contatos-v3). Não é um projeto concorrente: é a mesma
-> aplicação na fase Python. As lacunas de evidência que restaram estão nas
-> [issues](https://github.com/EnzoMoulin/diretorio-contatos-v2/issues) — não há funcionalidade
-> nova prevista aqui.
+> **Status: fase 2 de um produto só, em manutenção evolutiva.** O congelamento de 19/11/2026
+> (decisão de 12/11) vale para novas frentes: a evolução de produto acontece no
+> [v3](https://github.com/EnzoMoulin/diretorio-contatos-v3). Ajustes de demonstração pedidos pelo
+> dono entram aqui — a aba **Minha gestão** (06/12/2026) é um deles. Continua público como
+> evidência do arco v1→v2 e da declaração de que a interface parte da do v1. As lacunas de
+> evidência que restaram estão nas [issues](https://github.com/EnzoMoulin/diretorio-contatos-v2/issues)
+> — não há frente nova prevista além desses ajustes.
 
 > Case real de estágio em tribunal estadual: o MVP original (Google Apps Script + Google
 > Sheets) validou o fluxo a custo zero no ecossistema Workspace do tribunal;
