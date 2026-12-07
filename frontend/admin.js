@@ -92,7 +92,7 @@ function mostrarToast(txt, tipo) {
 const toast = mostrarToast;
 const logado = () => !!me;
 
-const VIEWS = ['consulta', 'dashboard', 'solicitacoes', 'meus-pedidos', 'usuarios', 'registro', 'config', 'notificacoes', 'pedido'];
+const VIEWS = ['consulta', 'dashboard', 'minha-gestao', 'solicitacoes', 'meus-pedidos', 'usuarios', 'registro', 'config', 'notificacoes', 'pedido'];
 function mostrarConsulta() {
   VIEWS.forEach(v => { const s = $('view-' + v); if (s) s.classList.add('hidden'); });
   $('view-consulta').classList.remove('hidden');
@@ -124,6 +124,7 @@ document.querySelectorAll('.menu-item[data-view]').forEach(btn => {
       if (v === 'usuarios') carregarUsuarios();
       if (v === 'registro') carregarHistorico();
       if (v === 'dashboard') carregarDashboard();
+      if (v === 'minha-gestao') carregarMinhaGestao();
       if (v === 'notificacoes') carregarNotificacoes();
     }
   };
@@ -1790,10 +1791,13 @@ async function refresh() {
   if (avDemo) avDemo.classList.toggle('hidden', !(me && me.demo) || avisoDemoFechado());
   const dentro = logado();
   await carregarPendentes();
-  // O gestor também tem painel: o dashboard dele é recortado pelo escopo.
-  // O visitante sem escopo não tem o que resumir.
-  const temEscopo = dentro && me && me.escopo !== 'all' && (me.escopo || []).length > 0;
-  $('menu-dash').classList.toggle('hidden', !(dentro && me && (me.admin || temEscopo)));
+  // O gestor (não-admin, com escopo parcial) cai em "Minha gestão"; o admin
+  // mantém o Dashboard da base inteira. Sem escopo, nenhum dos dois aparece.
+  const temEscopo = dentro && me && me.admin !== 1 && me.escopo !== 'all' && (me.escopo || []).length > 0;
+  // "Minha gestão" é a área do gestor, separada da consulta pública; o
+  // Dashboard (base inteira) é do admin. Um perfil não vê o item do outro.
+  $('menu-gestao').classList.toggle('hidden', !temEscopo);
+  $('menu-dash').classList.toggle('hidden', !(dentro && me && (me.admin === 1 || me.escopo === 'all')));
   $('menu-notif').classList.toggle('hidden', !dentro);
   $('menu-sol').classList.toggle('hidden', !(dentro && me && me.admin));
   $('menu-meus').classList.toggle('hidden', !(dentro && me && me.escopo !== 'all'));
@@ -1861,8 +1865,16 @@ async function refresh() {
   if (dentro && ehAdmin) carregarPedidos();
   aplicarAvisoAcesso();
   if (dentro) notifBadge(); else $('notif-count').textContent = '';
-  mostrarConsulta();
-  marcarMenu('consulta');
+  // O gestor já entra na área dele; a consulta pública fica a um clique no
+  // menu. Evita o pisca-pisca de abrir a consulta e trocar de view depois.
+  if (temEscopo) {
+    VIEWS.forEach(v => { const s = $('view-' + v); if (s) s.classList.add('hidden'); });
+    $('view-minha-gestao').classList.remove('hidden');
+    marcarMenu('minha-gestao');
+  } else {
+    mostrarConsulta();
+    marcarMenu('consulta');
+  }
   if (dentro) {
     $('conf-logado').classList.remove('hidden');
     $('conf-conta').textContent = `Usuário: ${me.usuario} · e-mail: ${me.email || '—'}` +
@@ -1876,6 +1888,10 @@ async function refresh() {
     const com = H.comarcas.find(x => !ehOrgao(x) && norm(x.nome) === norm(nome));
     if (com) abrirComarca(com.id);
   });
+  // O gestor entra na própria área, não na consulta pública: "Minha gestão"
+  // existe justamente para separar o recorte dele da base inteira. Admin e
+  // visitante seguem na consulta, como antes.
+  if (temEscopo) carregarMinhaGestao();
 }
 $('btn-entrar').onclick = () => { $('modal-login').classList.remove('hidden'); $('l-status').textContent = ''; };
 $('l-cancel').onclick = () => $('modal-login').classList.add('hidden');
@@ -2288,35 +2304,43 @@ function abrirEscopo(nivel, id) {
   marcarMenu('consulta');
   if (nivel === 'forum') renderForum(); else renderNo();
 }
-async function carregarDashboard() {
-  if (!logado()) return;
-  const ehAdmin = me.admin === 1 || me.escopo === 'all';
-  const boxEscopo = $('dash-escopo'), boxAdmin = $('dash-admin');
-  if (boxEscopo) boxEscopo.classList.toggle('hidden', ehAdmin);
-  if (boxAdmin) boxAdmin.classList.toggle('hidden', !ehAdmin);
-  if (!ehAdmin) {
-    const raizes = escopoRaizes();
-    const c = contarEscopo(raizes);
-    const comarcas = [...new Set(raizes.map(r => r.comarca.nome))].join(', ');
-    $('dash-sub').textContent = raizes.length
-      ? `Seu escopo: ${comarcas} — ${c.contatos} contatos no escopo, em ${raizes.length} ${raizes.length === 1 ? 'local' : 'locais'}.`
+function carregarMinhaGestao() {
+  if (!logado() || !me || me.admin === 1 || me.escopo === 'all') return;
+  const raizes = escopoRaizes();
+  const c = contarEscopo(raizes);
+  const locais = raizes.length === 1 ? '1 local' : `${raizes.length} locais`;
+  const comarcas = [...new Set(raizes.map(r => r.comarca.nome))].join(', ');
+  const sub = $('mg-sub');
+  if (sub) {
+    sub.textContent = raizes.length
+      ? `Seu escopo: ${comarcas} — ${locais} e ${c.contatos} ${c.contatos === 1 ? 'contato' : 'contatos'}.`
       : 'Nenhum local liberado ainda. Peça acesso para começar.';
-    $('dash-cards').innerHTML = [
-      ['📍 Locais no escopo', raizes.length],
-      ['🏙️ Comarcas', c.comarcas],
-      ['🏢 Fóruns', c.foruns],
-      ['🏬 Unidades', c.unidades],
-      ['🗂️ Setores', c.setores],
-      ['👥 Contatos no escopo', c.contatos],
-    ].map(([t, v]) => `<div class="dash-card"><span>${Number(v)}</span>${esc(t)}</div>`).join('');
+  }
+  const resumo = $('mg-resumo');
+  if (resumo) {
+    resumo.innerHTML = raizes.length ? [
+      [raizes.length, 'local', 'locais'],
+      [c.comarcas, 'comarca', 'comarcas'],
+      [c.foruns, 'fórum', 'fóruns'],
+      [c.unidades, 'unidade', 'unidades'],
+      [c.setores, 'setor', 'setores'],
+      [c.contatos, 'contato', 'contatos'],
+    ].map(([n, s, p]) => `<span class="mg-chip"><b>${Number(n)}</b> ${esc(Number(n) === 1 ? s : p)}</span>`).join('') : '';
+  }
+  const lista = $('mg-lista');
+  if (lista) {
     const html = raizes.map(cardEscopo).join('') ||
       '<div class="fc-empty">Nenhum local no seu escopo.</div>';
-    $('dash-escopo-lista').innerHTML = html;
-    document.querySelectorAll('#dash-escopo-lista [data-abrir-escopo]').forEach(b => {
+    lista.innerHTML = html;
+    document.querySelectorAll('#mg-lista [data-abrir-escopo]').forEach(b => {
       b.onclick = () => abrirEscopo(b.dataset.abrirEscopo, b.dataset.id);
     });
-    return;
   }
+}
+async function carregarDashboard() {
+  if (!logado()) return;
+  // O gestor não usa mais o Dashboard: a área dele é "Minha gestão".
+  if (!(me.admin === 1 || me.escopo === 'all')) return;
   const r = await (await fetch('/api/resumo', { headers: auth() })).json();
   if (!r || r.erro) return;
   const coms = (H.comarcas || []).filter(m => !ehOrgao(m));
