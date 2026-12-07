@@ -9,6 +9,7 @@ let _layer = null;
 let _legenda = null;
 let _onSelect = null;
 let _selecionado = '';
+let _reencaixar = false;  // o fit rodou com o contêiner escondido (0×0) e precisa ser refeito
 
 function corPorDensidade(n) {
   if (!n) return '#e2e8f0';
@@ -36,9 +37,24 @@ function destacarComarcaMapa(nome) {
 
 /* Quem esconde o mapa (troca de view) precisa avisar: o Leaflet mede o
    contêiner na criação e não percebe sozinho que ele voltou a ter tamanho. */
+function enquadrarLayer() {
+  if (!_map || !_layer) return;
+  try {
+    const s = _map.getSize();
+    // Contêiner escondido mede 0×0 e o fitBounds cairia no zoom máximo (19):
+    // marca a pendência e refaz o enquadramento quando a view aparecer.
+    if (!s.x || !s.y) { _reencaixar = true; return; }
+    _map.fitBounds(_layer.getBounds(), { padding: [14, 14] });
+    _reencaixar = false;
+  } catch (e) {}
+}
+
 function invalidarMapa() {
   if (!_map) return;
-  try { _map.invalidateSize(); } catch (e) {}
+  try {
+    _map.invalidateSize();
+    if (_reencaixar) enquadrarLayer();
+  } catch (e) {}
 }
 
 async function initMapa(mapId, msgId, locs, onSelect) {
@@ -87,16 +103,11 @@ async function initMapa(mapId, msgId, locs, onSelect) {
       },
     }).addTo(_map);
     _layer.eachLayer(l => { if (l._total) l.bringToFront(); });
-    const enquadrar = () => {
-      try {
-        _map.fitBounds(_layer.getBounds(), { padding: [14, 14] });
-      } catch (e) {}
-    };
-    enquadrar();
-    setTimeout(() => { try { _map.invalidateSize(); enquadrar(); } catch (e) {} }, 220);
+    enquadrarLayer();
+    setTimeout(() => { try { _map.invalidateSize(); enquadrarLayer(); } catch (e) {} }, 220);
     if (typeof window !== 'undefined') {
       window.addEventListener('load', () => {
-        try { _map.invalidateSize(); enquadrar(); } catch (e) {}
+        try { _map.invalidateSize(); enquadrarLayer(); } catch (e) {}
       });
     }
     if (!_legenda) {
