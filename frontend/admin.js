@@ -1891,7 +1891,12 @@ async function refresh() {
   // O gestor entra na própria área, não na consulta pública: "Minha gestão"
   // existe justamente para separar o recorte dele da base inteira. Admin e
   // visitante seguem na consulta, como antes.
-  if (temEscopo) carregarMinhaGestao();
+  if (temEscopo) {
+    carregarMinhaGestao();
+    // `recarregarHierarquia` passa por `renderInicio`, que marca "Comarcas"
+    // como ativo; o gestor está em "Minha gestão" — remarca depois da carga.
+    marcarMenu('minha-gestao');
+  }
 }
 $('btn-entrar').onclick = () => { $('modal-login').classList.remove('hidden'); $('l-status').textContent = ''; };
 $('l-cancel').onclick = () => $('modal-login').classList.add('hidden');
