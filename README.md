@@ -68,10 +68,10 @@ Capturas de **06/12/2026**, no estado atual do código — não são do MVP em A
 #### Área administrativa (dono do demo)
 ![Painel](docs/img/admin-painel.png)
 ![Minha gestão do gestor, com as raízes do escopo de Vitória](docs/img/admin-gestor.png)
-<sub>O gestor entra na aba **Minha gestão**, separada da consulta pública: ela lista só as
-raízes do escopo (aqui, a comarca de Vitória) e o que cada uma contém. “Abrir na consulta”
-leva ao nível correspondente sem misturar os locais. O admin mantém o **Dashboard** com a
-base inteira.</sub>
+<sub>O gestor entra na aba **Minha gestão**, que resume o escopo: ela lista só as
+raízes (aqui, a comarca de Vitória) e o que cada uma contém. “Abrir na consulta”
+leva ao nível correspondente na árvore, onde a edição acontece, sem misturar os locais.
+O admin mantém o **Dashboard** com a base inteira.</sub>
 ![Solicitações de acesso](docs/img/admin-solicitacoes.png)
 <sub>Captura de **Solicitações de acesso** com dois pedidos fictícios
 (Marina Alves, comarca de Vitória; Rafael Gomes, unidade) pendentes — é o
@@ -241,10 +241,10 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   cada boot, então a trilha nasce com registros **fictícios de demonstração** — o servidor
   manda a flag `demonstracao` e o card declara isso no rodapé; base já existente nunca
   ganha linha inventada
-- **Minha gestão** (gestor): aba própria, separada da consulta pública, que lista só as
-  raízes do escopo (comarca, fórum, unidade ou setor), com os totais de cada uma e o botão
-  **Abrir na consulta** para o nível correspondente. É onde o gestor cai ao entrar; o
-  visitante sem escopo não vê a aba.
+- **Minha gestão** (gestor): aba própria no menu Administração, que resume o escopo e lista
+  só as raízes (comarca, fórum, unidade ou setor), com os totais de cada uma e o botão
+  **Abrir na consulta** para o nível correspondente na árvore — é lá que a edição acontece.
+  É onde o gestor cai ao entrar; o visitante sem escopo não vê a aba.
 - **Dashboard** (admin): cards de comarcas, fóruns, unidades, setores, contatos e
   pendências, gráfico de contatos por comarca e últimas alterações. O recorte é sempre o
   escopo de quem olha; o gestor usa **Minha gestão** para a lista das raízes.
