@@ -448,7 +448,7 @@ com salt; hashes sha256 legados são convertidos no primeiro login.
 | POST | `/api/pedidos/<id>/recusar` | `X-Admin-Token` (admin) | recusa com motivo (notifica + e-mail) |
 | GET | `/api/meus-pedidos` | `X-Admin-Token` | meus pedidos + motivo de recusa |
 | GET | `/api/usuarios` | `X-Admin-Token` (admin) | usuários + último login + nº de locais |
-| POST | `/api/usuarios/<id>/ativo` | `X-Admin-Token` (admin) | ativa/desativa (`{"ativo":0/1}`) |
+| POST | `/api/usuarios/<id>/ativo` | `X-Admin-Token` (admin) | ativa/desativa (`{"ativo":0/1}`); desativar revoga as sessões abertas |
 | GET | `/api/busca?q=` | não | busca FTS5 com highlight (autocomplete) |
 | POST | `/api/backup` | `X-Admin-Token` (admin) | gera `backups/diretorio-*.db` (VACUUM INTO) |
 | GET | `/api/backup/<arq>` | `X-Admin-Token` (admin) | baixa o `.db` gerado |

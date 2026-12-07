@@ -4,12 +4,15 @@
 Roda contra o servidor local: python3 -m unittest tests.test_regras
 Exige o servidor no ar (http://localhost:8000).
 """
+import hashlib
 import json
 import os
 import sqlite3
 import unittest
 import urllib.error
 import urllib.request
+
+import app
 
 # BASE_API permite rodar a suíte contra outra porta sem derrubar o servidor
 # que já estiver na 8000 (por exemplo, o demo local aberto pelo dono).
@@ -474,10 +477,25 @@ class TestUsuarios(unittest.TestCase):
 
     def test_lista_e_ativo(self):
         con = sqlite3.connect(DB)
+        con.row_factory = sqlite3.Row
+        try:
+            setor, contato = con.execute(
+                "SELECT ct.setor_id AS s, ct.id AS c FROM contatos ct"
+                " JOIN setores s ON s.id=ct.setor_id LIMIT 1").fetchone()
+            original = con.execute(
+                "SELECT nome, cargo, telefone, email, fonte, vigente_desde"
+                " FROM contatos WHERE id=?", (contato,)).fetchone()
+        finally:
+            con.close()
+        marco = notif_marco()
+        con = sqlite3.connect(DB)
         con.execute(
             "INSERT INTO usuarios (usuario, senha_sha256, aprovado, email)"
-            " VALUES ('tmp-rev','x',1,'tmp-rev@exemplo.jus.br')")
+            " VALUES ('tmp-rev',?,1,'tmp-rev@exemplo.jus.br')",
+            (hashlib.sha256(b"segredo1").hexdigest(),))
         uid = con.execute("SELECT last_insert_rowid()").fetchone()[0]
+        con.execute("INSERT INTO acessos (usuario_id, nivel, alvo_id)"
+                    " VALUES (?, 'setor', ?)", (uid, setor))
         con.commit()
         con.close()
         try:
@@ -487,20 +505,68 @@ class TestUsuarios(unittest.TestCase):
             self.assertTrue(item)
             self.assertIn("ultimo_login", item[0])
             self.assertEqual(item[0]["ativo"], 1)
+
+            st, corpo = api("POST", "/api/login",
+                            {"usuario": "tmp-rev", "senha": "segredo1"})
+            self.assertEqual(st, 200)
+            tok_rev = corpo["token"]
+            st, _ = api("GET", "/api/me", token=tok_rev)
+            self.assertEqual(st, 200)
+
             st, _ = api("POST", f"/api/usuarios/{uid}/ativo",
                         {"ativo": 0}, token=self.tok)
             self.assertEqual(st, 200)
+            # Desativado: o token de quem já estava logado morre na hora — a
+            # escrita também, não só a leitura do /api/me.
+            st, _ = api("GET", "/api/me", token=tok_rev)
+            self.assertEqual(st, 403)
+            st, _ = api("PUT", f"/api/contatos/{contato}",
+                        {"nome": original["nome"], "cargo": original["cargo"],
+                         "telefone": original["telefone"],
+                         "email": original["email"]}, token=tok_rev)
+            self.assertEqual(st, 403)
+            st, _ = api("POST", "/api/login",
+                        {"usuario": "tmp-rev", "senha": "segredo1"})
+            self.assertEqual(st, 401)
+
+            # Mesma regra no caminho do Google, que não depende de o e-mail ser
+            # inédito: conta desativada não ganha sessão.
+            con = sqlite3.connect(DB)
+            con.row_factory = sqlite3.Row
+            try:
+                linha, motivo = app.usuario_google(
+                    con, "tmp-rev@exemplo.jus.br")
+            finally:
+                con.close()
+            self.assertIsNone(linha)
+            self.assertEqual(motivo, "desativado")
+
             st, lista = api("GET", "/api/usuarios", token=self.tok)
             item = [u for u in lista if u["usuario"] == "tmp-rev"]
             self.assertEqual(item[0]["ativo"], 0)
+
             st, _ = api("POST", f"/api/usuarios/{uid}/ativo",
                         {"ativo": 1}, token=self.tok)
             self.assertEqual(st, 200)
+            # Reativar devolve o login, mas não ressuscita o token antigo.
+            st, _ = api("POST", "/api/login",
+                        {"usuario": "tmp-rev", "senha": "segredo1"})
+            self.assertEqual(st, 200)
+            st, _ = api("GET", "/api/me", token=tok_rev)
+            self.assertEqual(st, 403)
         finally:
             con = sqlite3.connect(DB)
+            con.execute(
+                "UPDATE contatos SET nome=?, cargo=?, telefone=?, email=?,"
+                " fonte=?, vigente_desde=? WHERE id=?",
+                (original["nome"], original["cargo"], original["telefone"],
+                 original["email"], original["fonte"],
+                 original["vigente_desde"], contato))
+            con.execute("DELETE FROM acessos WHERE usuario_id=?", (uid,))
             con.execute("DELETE FROM usuarios WHERE id=?", (uid,))
             con.commit()
             con.close()
+            notif_limpar(marco)
 
 
 class TestHistoricoAutor(unittest.TestCase):
