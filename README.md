@@ -11,12 +11,13 @@ Python stdlib + SQLite, com busca FTS5 no servidor, API REST, 97 casos de teste
 é o de um tribunal estadual; o modelo — consulta aberta, escrita restrita por
 nível — é o de qualquer rede com filiais, campi ou secretarias.
 
-> **Status: repositório congelado para novas funcionalidades desde 19/11/2026 (decisão de 12/11) — fase 2 de um produto só.** Continua público como
-> evidência do arco v1→v2 e da declaração de que a interface parte da do v1; a evolução acontece no
-> [v3](https://github.com/EnzoMoulin/diretorio-contatos-v3). Não é um projeto concorrente: é a mesma
-> aplicação na fase Python. As lacunas de evidência que restaram estão nas
-> [issues](https://github.com/EnzoMoulin/diretorio-contatos-v2/issues) — não há funcionalidade
-> nova prevista aqui.
+> **Status: fase 2 de um produto só, em manutenção evolutiva.** O congelamento de 19/11/2026
+> (decisão de 12/11) vale para novas frentes: a evolução de produto acontece no
+> [v3](https://github.com/EnzoMoulin/diretorio-contatos-v3). Ajustes de demonstração pedidos pelo
+> dono entram aqui — a aba **Minha gestão** (06/12/2026) é um deles. Continua público como
+> evidência do arco v1→v2 e da declaração de que a interface parte da do v1. As lacunas de
+> evidência que restaram estão nas [issues](https://github.com/EnzoMoulin/diretorio-contatos-v2/issues)
+> — não há frente nova prevista além desses ajustes.
 
 > Case real de estágio em tribunal estadual: o MVP original (Google Apps Script + Google
 > Sheets) validou o fluxo a custo zero no ecossistema Workspace do tribunal;
@@ -48,29 +49,37 @@ sem depender da aprovação do dono. O escopo de Vitória foi escolhido só para
 na operação, o gestor de conteúdo pode receber comarca, fórum/órgão, unidade ou setor.
 Para quem for testar: na consulta, o link **Acesso administrativo** fica no rodapé da barra lateral (abaixo de “Consulta Pública”) e também no rodapé da página — é por ali que se chega ao portão, e no `/admin` os dois perfis ficam no mesmo lugar, no rodapé da barra lateral; a URL `/admin` também abre direto.
 
-[![Prévia do screencast: consulta, perfis do demo na barra lateral e busca](docs/img/screencast.gif)](docs/demo-fluxo.mp4)
+[![Prévia do screencast: o portão do demo e a aba Minha gestão do gestor](docs/img/screencast.gif)](docs/demo-fluxo.mp4)
 
-<sub>**Prévia de 5,6 s.** O screencast completo tem **42 s**, sem áudio e com legendas,
-gravado no modo do deploy (`SIMULACAO_AUTO_APROVAR=0`): a consulta com os dois perfis de
-demonstração na barra lateral já na primeira cena, a busca que leva ao setor, os quatro níveis da estrutura,
-o aviso de escrita desligada, a trilha de alterações por mês e a fila de reconfirmação. Clique na prévia para
+<sub>**Prévia de 5,6 s.** O screencast completo tem **44 s**, sem áudio e com legendas,
+gravado no modo do deploy (`SIMULACAO_AUTO_APROVAR=0`): o portão com os dois perfis de
+demonstração na barra lateral, a aba **Minha gestão** do gestor, a busca que leva ao setor
+(com o caminho completo e a fonte), a estrutura por comarca, o aviso de escrita desligada,
+o painel, a trilha de 35 alterações por mês e a fila de reconfirmação. Clique na prévia para
 abrir o `mp4`; o hash do arquivo está em `docs/demo-fluxo.sha256` e o CI o confere a cada push.</sub>
 
 ### Capturas do v2
 
-Capturas de **03/12/2026**, no estado atual do código — não são do MVP em Apps Script.
+Capturas de **06/12/2026**, no estado atual do código — não são do MVP em Apps Script.
 
 ![Consulta no desktop](docs/img/desktop.png)
 ![Consulta no celular, com menu gaveta](docs/img/mobile.png)
 
 #### Área administrativa (dono do demo)
 ![Painel](docs/img/admin-painel.png)
+![Minha gestão do gestor, com as raízes do escopo de Vitória](docs/img/admin-gestor.png)
+<sub>O gestor entra na aba **Minha gestão**, que resume o escopo: ela lista só as
+raízes (aqui, a comarca de Vitória) e o que cada uma contém. “Abrir na consulta”
+leva ao nível correspondente na árvore, onde a edição acontece, sem misturar os locais.
+O admin mantém o **Dashboard** com a base inteira.</sub>
 ![Solicitações de acesso](docs/img/admin-solicitacoes.png)
 <sub>Captura de **Solicitações de acesso** com dois pedidos fictícios
 (Marina Alves, comarca de Vitória; Rafael Gomes, unidade) pendentes — é o
 comportamento do demo público, que sobe com `SIMULACAO_AUTO_APROVAR=0`: os pedidos
-esperam a aprovação do dono, e só a aprovação concede edição. A imagem foi feita
-em ambiente local, com o login `admin` de teste.</sub>
+esperam a aprovação do dono, e só a aprovação concede edição. A tela mostra busca
+por nome/e-mail, seleção em lote com “Aprovar selecionados” desabilitado enquanto
+nada está marcado e o nível de cada pedido em badge. A imagem foi feita em
+ambiente local, com o login `admin` de teste.</sub>
 
 ![Registro de alterações](docs/img/admin-registro.png)
 
@@ -207,6 +216,10 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   acesso, só identidade) e **Solicitar locais** (árvore comarca > fórum >
   unidade > setor, para quem já tem cadastro); **Sair do acesso administrativo**
   volta à consulta, continua no interno e invalida a sessão no servidor.
+  No demo público, **Solicitar locais** abre o formulário completo para o avaliador
+  percorrer a árvore; só o botão de envio fica desligado, com aviso. O badge do
+  acesso é **Acesso administrativo** (não “Consulta pública”), e o aviso de
+  demonstração pode ser fechado no **×** sem perder a sessão.
   Primeiro login entra como visitante; o perfil de Administrador não é pedido
   pela tela: ele vem apenas da allowlist `ADMIN_EMAILS` do dono do ambiente.
 - **Gestão dentro da consulta, com escopo por nível**: o usuário cria/edita/remove
@@ -228,9 +241,16 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   cada boot, então a trilha nasce com registros **fictícios de demonstração** — o servidor
   manda a flag `demonstracao` e o card declara isso no rodapé; base já existente nunca
   ganha linha inventada
-- **Dashboard** (só admin): cards (comarcas, fóruns, unidades, setores, contatos,
-  editáveis, pendências), barras por comarca com ✓ de cobertura e últimas
-  alterações — tudo recortado pelo seu escopo
+- **Minha gestão** (gestor): aba própria no menu Administração, que resume o escopo e lista
+  só as raízes (comarca, fórum, unidade ou setor), com os totais de cada uma e o botão
+  **Abrir na consulta** para o nível correspondente na árvore — é lá que a edição acontece.
+  É onde o gestor cai ao entrar; o visitante sem escopo não vê a aba.
+- **Dashboard** (admin): cards de comarcas, fóruns, unidades, setores, contatos e
+  pendências, gráfico de contatos por comarca e últimas alterações. O recorte é sempre o
+  escopo de quem olha; o gestor usa **Minha gestão** para a lista das raízes.
+- **Meus pedidos**: lista os pedidos do próprio usuário com status (pendente, aprovado,
+  recusado), motivo da recusa e data; o CTA **Solicitar acesso a locais** abre o formulário
+  já no modo de ampliação, sem passar pela tela de primeiro acesso.
 - **Notificações** (só logado): solicitações chegam aos admins, aprovação
   chega ao solicitante, criar/editar/remover avisa os admins; badge de não
   lidas, marcar uma/todas como lidas. A aba só aparece após o login.
@@ -369,8 +389,8 @@ checklist de validação estão na [cartilha de deploy](docs/cartilha-deploy.htm
 ## Como avaliar (2 minutos)
 1. Abra a [página pública](https://diretorio-contatos-v2.onrender.com/) (sem login): clique no mapa, use a busca, favorite e imprima um contato.
 2. Navegue comarca → fórum → unidade → setor: a consulta é o produto, e a árvore abre no nível que você clicar.
-3. Para o painel, clique em **Acesso administrativo** — no rodapé da barra lateral da consulta ou no rodapé da página — e escolha **administrador** ou **gestor** no portão. O demo é **somente leitura**: a escrita fica desligada e cada botão explica o que faria; um pedido de acesso feito com conta Google real fica pendente, esperando aprovação manual, como em produção. As telas de gestão — painel, solicitações com pedido pendente, registro de alterações, usuários — estão nas capturas do topo.
-4. Quer ver o app em 42 segundos? O [screencast](#demonstração) e as capturas estão no topo do README. O arquivo é conferível: na raiz do repositório, `sha256sum -c docs/demo-fluxo.sha256` responde `docs/demo-fluxo.mp4: OK` — `SUCESSO` se o sistema estiver em português. Qualquer outra resposta significa que o arquivo não é o que foi gravado.
+3. Para o painel, clique em **Acesso administrativo** — no rodapé da barra lateral da consulta ou no rodapé da página — e escolha **administrador** ou **gestor** no portão. O demo é **somente leitura**: a escrita fica desligada e cada botão explica o que faria; um pedido de acesso feito com conta Google real fica pendente, esperando aprovação manual, como em produção. O gestor cai em **Minha gestão**, com as raízes do escopo dele separadas da consulta; o admin vê o **Dashboard** com a base inteira. As telas de gestão — minha gestão, painel, solicitações com pedido pendente, registro de alterações, usuários — estão nas capturas do topo.
+4. Quer ver o app em 44 segundos? O [screencast](#demonstração) e as capturas estão no topo do README. O arquivo é conferível: na raiz do repositório, `sha256sum -c docs/demo-fluxo.sha256` responde `docs/demo-fluxo.mp4: OK` — `SUCESSO` se o sistema estiver em português. Qualquer outra resposta significa que o arquivo não é o que foi gravado.
 5. Para ver o fluxo ao vivo (login, aprovação, edição com registro), me chame no LinkedIn ([linkedin.com/in/enzodadaltomoulin](https://linkedin.com/in/enzodadaltomoulin)).
 
 Privacidade: o demo guarda o e-mail e o nome da sua conta Google só enquanto o servidor estiver ativo; o banco é recriado do seed a cada boot limpo, então esses dados somem no reinício. O que é tratado, por quê e por quanto tempo está na [Política de Privacidade](docs/privacidade.html) e nos [Termos de Uso](docs/termos.html).
