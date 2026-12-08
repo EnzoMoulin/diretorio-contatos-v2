@@ -55,7 +55,7 @@ Para quem for testar: na consulta, o link **Acesso administrativo** fica no roda
 <sub>**Prévia de 5,7 s.** O screencast completo tem **40 s**, sem áudio e com legendas,
 gravado no modo do deploy (`SIMULACAO_AUTO_APROVAR=0`): a busca com o caminho de cada
 resultado, a hierarquia comarca › fórum › unidade › setor, o portão com os dois perfis de
-demonstração, o aviso de escrita desligada, o painel, a trilha de 35 alterações por mês e a
+demonstração, o aviso de escrita desligada, o painel, a trilha de 35 alterações em 12 meses e a
 fila de reconfirmação. Clique na prévia para abrir o `mp4`; o hash do arquivo está em
 `docs/demo-fluxo.sha256` e o CI o confere a cada push.</sub>
 
