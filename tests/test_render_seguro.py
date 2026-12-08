@@ -32,7 +32,7 @@ SAFE_CALLS = {
 }
 # Variáveis locais que já carregam HTML montado com escape.
 SAFE_VARS = {
-    "valorHtml", "cardsComarcas", "hl", "texto", "conteudo", "descricaoHtml",
+    "valorHtml", "cardsComarcas", "cardsOrgaos", "hl", "texto", "conteudo", "descricaoHtml",
     "observacaoHtml", "acoes", "opcoes", "linhas", "html",
 }
 # Campos numéricos: id e contadores não carregam texto do usuário.
