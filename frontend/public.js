@@ -1309,7 +1309,6 @@ function fmtTipoContato(tipo) {
           return div;
         };
         legenda.addTo(estado.mapa);
-        ajustarLegendaMapa();
         estado.reenquadrarMapa = function () {
           try {
             var el = document.getElementById("map");
@@ -1365,15 +1364,6 @@ function fmtTipoContato(tipo) {
     } catch (e) {}
   }
 
-  function ajustarLegendaMapa() {
-    var item = document.querySelector(".fc-map-legenda .sem-contato");
-    if (!item) return;
-    var temVazia = ((estado.dados && estado.dados.comarcas) || []).some(function (m) {
-      return !ehOrgao(m) && Number(m.qtdContatos || 0) === 0;
-    });
-    item.style.display = temVazia ? "" : "none";
-  }
-
   function recarregar(mostrarCarregando) {
     if (estado.carregando) return;
     estado.carregando = true;
@@ -1382,7 +1372,6 @@ function fmtTipoContato(tipo) {
       estado.carregando = false;
       estado.dados = dados && dados.comarcas ? dados : { comarcas: [] };
       atualizarMapaDados();
-      ajustarLegendaMapa();
       renderInicio();
       abrirLinkContato();
     }).catch(function (erro) {

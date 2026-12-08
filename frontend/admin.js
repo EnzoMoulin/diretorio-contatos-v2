@@ -598,8 +598,8 @@ function vincularBreadcrumbs() {
 }
 
 /* ---- cards ---- */
-function opcoesComarcas(comarcas, selecionado) {
-  return '<option value="">Selecione a Comarca</option>' + (comarcas || [])
+function opcoesComarcas(comarcas, selecionado, rotuloVazio) {
+  return '<option value="">' + esc(rotuloVazio || 'Selecione a Comarca') + '</option>' + (comarcas || [])
     .filter(m => !ehOrgao(m)).map(m =>
       '<option value="' + esc(m.id) + '"' + (String(m.id) === String(selecionado) ? ' selected' : '') +
       '>' + esc(m.nome) + ' (' + (m.qtdContatos || 0) + ((m.qtdContatos || 0) === 1 ? ' contato)' : ' contatos)') + '</option>').join('');
@@ -944,9 +944,14 @@ function renderInicio() {
   marcarMenu('consulta');
   estado.comarcaId = ''; estado.forumId = ''; estado.noId = '';
   esconderCreate();
-  const comarcas = (H.comarcas || []).filter(m => !ehOrgao(m));
+  const todas = H.comarcas || [];
+  const comarcas = todas.filter(m => !ehOrgao(m));
+  const orgaos = todas.filter(m => ehOrgao(m));
   const totalComarcas = comarcas.length;
-  const cardsComarcas = comarcas.map(m => {
+  const totalContatos = comarcas.reduce((t, m) => t + (m.qtdContatos || 0), 0);
+  const resumoCatalogo = rotuloQuantidade(totalComarcas, 'comarca', 'comarcas') + ' · ' +
+    totalContatos.toLocaleString('pt-BR') + (totalContatos === 1 ? ' contato' : ' contatos');
+  const cardLocal = m => {
     const setores = (m.foruns || []).reduce((t, f) => t + qtdSetores(f.nos || []), 0);
     return '<div class="fc-card" data-nav="comarca" data-comarca="' + esc(m.id) + '">' +
       '<div class="fc-card-head"><div><h3>' + esc(m.nome) + covMark('comarca', m.id) + '</h3></div></div>' +
@@ -955,15 +960,19 @@ function renderInicio() {
       badgeQuantidade(m.qtdUnidades, 'Unidade', 'Unidades') +
       badgeQuantidade(setores, 'Setor', 'Setores') +
       badgeQuantidade(m.qtdContatos, 'Contato', 'Contatos') + solBtn('comarca', m.id) + '</div></div>';
-  }).join('');
-  c.innerHTML = '<div class="fc-head"><div><h2 class="fc-title">Comarcas</h2>' +
-    '<p class="fc-subtitle fc-subtitle--intro">Consulte a estrutura completa por Comarca, Fórum, Unidade e Setor. Selecione uma Comarca no mapa, no menu suspenso ou na lista abaixo.</p></div></div>' +
-    (comarcas.length ? '<div class="fc-catalog-counts">' +
-      (totalComarcas ? '<span class="fc-pill fc-total-comarcas">' + esc(rotuloQuantidade(totalComarcas, 'Comarca', 'Comarcas')) + '</span>' : '') + '</div>' : '') +
-    '<select id="fc-comarca" class="fc-select">' + opcoesComarcas(comarcas, '') + '</select>' +
-    '<div class="fc-section fc-section--comarcas"><div class="fc-comarcas-grid">' + cardsComarcas + '</div></div>' +
+  };
+  const cardsComarcas = comarcas.map(cardLocal).join('');
+  const cardsOrgaos = orgaos.map(cardLocal).join('');
+  c.innerHTML = '<div class="fc-head"><div><h2 class="fc-title">Comarcas</h2></div>' +
+    (totalComarcas ? '<select id="fc-comarca" class="fc-select fc-select-jump" aria-label="Ir para a comarca">' +
+      opcoesComarcas(comarcas, '', 'Ir para…') + '</select>' : '') + '</div>' +
+    '<p class="fc-subtitle fc-subtitle--intro">' + esc(resumoCatalogo) + '</p>' +
+    '<div class="fc-section fc-section--comarcas"><div class="fc-comarcas-grid">' + cardsComarcas + '</div>' +
+    (cardsOrgaos ? '<div class="fc-divisor">Órgão administrativo</div><div class="fc-orgao-grid">' + cardsOrgaos + '</div>' : '') +
+    '</div>' +
     '<div class="fc-print-footer"><button type="button" class="fc-btn" data-scroll-top title="Voltar ao topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg> Voltar ao topo</button></div>';
-  $('fc-comarca').onchange = (e) => { if (e.target.value) abrirComarca(e.target.value); };
+  const seletor = $('fc-comarca');
+  if (seletor) seletor.onchange = (e) => { if (e.target.value) abrirComarca(e.target.value); };
   c.querySelectorAll('[data-comarca]').forEach(el => {
     el.onclick = () => abrirComarca(el.getAttribute('data-comarca'));
   });
