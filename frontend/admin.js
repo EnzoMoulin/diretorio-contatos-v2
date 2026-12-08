@@ -1819,17 +1819,12 @@ async function refresh() {
   // O bloco da demonstração vive no rodapé da sidebar; some quando alguém
   // entra e volta no logout. Sem demo_login ele nunca aparece.
   aplicarPortao();
-  // Pedido de acesso administrativo: fora do demo ele nasce do login Google e o
-  // botão aparece para quem ainda não entrou. No demo o portão deslogado ocupa
-  // o lugar dele (o bloco da demonstração) e a conta demo é somente leitura —
-  // mas uma conta Google real ainda sem escopo vê o caminho do pedido, que é o
-  // fluxo de verdade que o visitante veio conferir.
+  // O cadastro só existe para quem ainda não entrou: logado, a identidade já
+  // está resolvida e o caminho é "Solicitar locais". No demo o portão deslogado
+  // ocupa o lugar do botão, e a conta demo é somente leitura.
   const semEscopo = dentro && me && !me.admin && me.escopo !== 'all' &&
     (!Array.isArray(me.escopo) || !me.escopo.length);
-  const podePedir = logado()
-    ? !!(demoLogin && me && !me.demo && semEscopo)
-    : !demoLogin;
-  $('btn-pedir').classList.toggle('hidden', !podePedir);
+  $('btn-pedir').classList.toggle('hidden', dentro || demoLogin);
   // Quem enxerga todos os locais não tem o que pedir: o botão da árvore só
   // faz sentido para escopo parcial — mesmo critério do botão por nó, que não
   // desenha "Solicitar acesso" quando `escopo === 'all'`.
