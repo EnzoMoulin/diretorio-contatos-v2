@@ -50,14 +50,14 @@ sem depender da aprovação do dono. O escopo de Vitória foi escolhido só para
 na operação, o gestor de conteúdo pode receber comarca, fórum/órgão, unidade ou setor.
 Para quem for testar: na consulta, o link **Acesso administrativo** fica no rodapé da barra lateral (abaixo de “Consulta Pública”) e também no rodapé da página — é por ali que se chega ao portão, e no `/admin` os dois perfis ficam no mesmo lugar, no rodapé da barra lateral; a URL `/admin` também abre direto.
 
-[![Prévia do screencast: o portão do demo e a aba Minha gestão do gestor](docs/img/screencast.gif)](docs/demo-fluxo.mp4)
+[![Prévia do screencast: a busca na consulta pública e o setor aberto com a fonte](docs/img/screencast.gif)](docs/demo-fluxo.mp4)
 
-<sub>**Prévia de 5,7 s.** O screencast completo tem **44 s**, sem áudio e com legendas,
-gravado no modo do deploy (`SIMULACAO_AUTO_APROVAR=0`): o portão com os dois perfis de
-demonstração na barra lateral, a aba **Minha gestão** do gestor, a busca com o caminho de
-cada resultado, o setor que ela abre (com a fonte no cartão), o aviso de escrita desligada,
-o painel, a trilha de 35 alterações por mês e a fila de reconfirmação. Clique na prévia para
-abrir o `mp4`; o hash do arquivo está em `docs/demo-fluxo.sha256` e o CI o confere a cada push.</sub>
+<sub>**Prévia de 5,7 s.** O screencast completo tem **40 s**, sem áudio e com legendas,
+gravado no modo do deploy (`SIMULACAO_AUTO_APROVAR=0`): a busca com o caminho de cada
+resultado, a hierarquia comarca › fórum › unidade › setor, o portão com os dois perfis de
+demonstração, o aviso de escrita desligada, o painel, a trilha de 35 alterações por mês e a
+fila de reconfirmação. Clique na prévia para abrir o `mp4`; o hash do arquivo está em
+`docs/demo-fluxo.sha256` e o CI o confere a cada push.</sub>
 
 ### Capturas do v2
 
@@ -397,7 +397,7 @@ checklist de validação estão na [cartilha de deploy](docs/cartilha-deploy.htm
 1. Abra a [página pública](https://diretorio-contatos-v2.onrender.com/) (sem login): clique no mapa, use a busca, favorite e imprima um contato.
 2. Navegue comarca → fórum → unidade → setor: a consulta é o produto, e a árvore abre no nível que você clicar.
 3. Para o painel, clique em **Acesso administrativo** — no rodapé da barra lateral da consulta ou no rodapé da página — e escolha **administrador** ou **gestor** no portão. O demo é **somente leitura**: a escrita fica desligada e cada botão explica o que faria; um pedido de acesso feito com conta Google real fica pendente, esperando aprovação manual, como em produção. O gestor cai em **Minha gestão**, com as raízes do escopo dele separadas da consulta; o admin cai no **Dashboard** com a base inteira. As telas de gestão — minha gestão, painel, solicitações com pedido pendente, registro de alterações, usuários — estão nas capturas do topo.
-4. Quer ver o app em 44 segundos? O [screencast](#demonstração) e as capturas estão no topo do README. O arquivo é conferível: na raiz do repositório, `sha256sum -c docs/demo-fluxo.sha256` responde `docs/demo-fluxo.mp4: OK` — `SUCESSO` se o sistema estiver em português. Qualquer outra resposta significa que o arquivo não é o que foi gravado.
+4. Quer ver o app em 40 segundos? O [screencast](#demonstração) e as capturas estão no topo do README. O arquivo é conferível: na raiz do repositório, `sha256sum -c docs/demo-fluxo.sha256` responde `docs/demo-fluxo.mp4: OK` — `SUCESSO` se o sistema estiver em português. Qualquer outra resposta significa que o arquivo não é o que foi gravado.
 5. Para ver o fluxo ao vivo (login, aprovação, edição com registro), me chame no LinkedIn ([linkedin.com/in/enzodadaltomoulin](https://linkedin.com/in/enzodadaltomoulin)).
 
 Privacidade: o demo guarda o e-mail e o nome da sua conta Google só enquanto o servidor estiver ativo; o banco é recriado do seed a cada boot limpo, então esses dados somem no reinício. O que é tratado, por quê e por quanto tempo está na [Política de Privacidade](docs/privacidade.html) e nos [Termos de Uso](docs/termos.html).
