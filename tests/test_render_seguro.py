@@ -27,10 +27,12 @@ SAFE_CALLS = {
     "barraAcoesUnidade", "barraNavegacaoInferior", "acaoSolicitar", "solBtn",
     "covMark", "gestBtn", "linhaFavorito", "cardComarca", "botaoVcf",
     "botaoFav", "botaoLink",
+    # Notificações: cada construtor escapa o texto (ou devolve SVG estático).
+    "notifListaHtml", "notifGrupo", "notifHtml", "notifIcone", "notifVazio",
 }
 # Variáveis locais que já carregam HTML montado com escape.
 SAFE_VARS = {
-    "valorHtml", "cardsComarcas", "hl", "texto", "conteudo", "descricaoHtml",
+    "valorHtml", "cardsComarcas", "cardsOrgaos", "hl", "texto", "conteudo", "descricaoHtml",
     "observacaoHtml", "acoes", "opcoes", "linhas", "html",
 }
 # Campos numéricos: id e contadores não carregam texto do usuário.

@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
-<link rel="stylesheet" href="style.css?v=70eb61cc">
+<link rel="stylesheet" href="style.css?v=3d263962">
 </head>
 <body>
 <div class="app-container">
@@ -123,7 +123,7 @@
             <div class="fa-field fa-full" id="bloco-admin"><label style="flex-direction:row;align-items:center;gap:8px;font-weight:400"><input type="checkbox" id="p-admin" style="width:auto"> Solicitar também perfil de Administrador (administração total — para testar o fluxo de administrador)</label></div>
             <div class="fa-field fa-full" id="bloco-locais">
               <label>Locais solicitados <span class="fa-dica" id="ped-sel-count"></span></label>
-              <p class="fa-dica" style="margin:0">Marque a comarca inteira ou abra os fóruns e marque unidades e setores. Marcar um nível já inclui tudo abaixo dele.</p>
+              <p class="fa-dica" style="margin:0">Marque a comarca inteira ou abra os fóruns e marque unidades e setores. Marcar um nível já inclui tudo abaixo dele; o que seu acesso já cobre aparece marcado e não precisa ser pedido de novo.</p>
               <div id="p-arvore" class="fa-unidades" aria-live="polite">Carregando locais...</div>
             </div>
           </div>
@@ -182,10 +182,18 @@
       <ul id="pedidos" class="sol-lista"></ul>
     </section>
     <section class="card hidden" id="view-notificacoes">
-      <h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> Notificações</h1>
+      <div class="nt-top">
+        <div class="nt-top-texto">
+          <h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> Notificações</h1>
+          <p class="hint" id="notif-resumo" aria-live="polite"></p>
+        </div>
+        <button id="btn-todas-lidas" class="nt-btn hidden" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m2 13 4 4L14 9"/><path d="m11 16 1.5 1.5L22 8"/></svg>
+          Marcar todas como lidas
+        </button>
+      </div>
       <div id="notif-logado" class="hidden">
-        <button id="btn-todas-lidas" class="btn-ghost dark">Marcar todas como lidas</button>
-        <ul id="notifs" class="rows"></ul>
+        <div id="notif-lista"></div>
       </div>
       <p class="hint" id="notif-entrar">Entre com sua conta para ver suas notificações.</p>
     </section>
@@ -490,6 +498,6 @@
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="mapa.js?v=ea6778bc"></script>
-<script src="admin.js?v=35765e1c"></script>
+<script src="admin.js?v=7c907168"></script>
 </body>
 </html>

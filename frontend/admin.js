@@ -598,8 +598,8 @@ function vincularBreadcrumbs() {
 }
 
 /* ---- cards ---- */
-function opcoesComarcas(comarcas, selecionado) {
-  return '<option value="">Selecione a Comarca</option>' + (comarcas || [])
+function opcoesComarcas(comarcas, selecionado, rotuloVazio) {
+  return '<option value="">' + esc(rotuloVazio || 'Selecione a Comarca') + '</option>' + (comarcas || [])
     .filter(m => !ehOrgao(m)).map(m =>
       '<option value="' + esc(m.id) + '"' + (String(m.id) === String(selecionado) ? ' selected' : '') +
       '>' + esc(m.nome) + ' (' + (m.qtdContatos || 0) + ((m.qtdContatos || 0) === 1 ? ' contato)' : ' contatos)') + '</option>').join('');
@@ -944,9 +944,14 @@ function renderInicio() {
   marcarMenu('consulta');
   estado.comarcaId = ''; estado.forumId = ''; estado.noId = '';
   esconderCreate();
-  const comarcas = (H.comarcas || []).filter(m => !ehOrgao(m));
+  const todas = H.comarcas || [];
+  const comarcas = todas.filter(m => !ehOrgao(m));
+  const orgaos = todas.filter(m => ehOrgao(m));
   const totalComarcas = comarcas.length;
-  const cardsComarcas = comarcas.map(m => {
+  const totalContatos = comarcas.reduce((t, m) => t + (m.qtdContatos || 0), 0);
+  const resumoCatalogo = rotuloQuantidade(totalComarcas, 'comarca', 'comarcas') + ' · ' +
+    totalContatos.toLocaleString('pt-BR') + (totalContatos === 1 ? ' contato' : ' contatos');
+  const cardLocal = m => {
     const setores = (m.foruns || []).reduce((t, f) => t + qtdSetores(f.nos || []), 0);
     return '<div class="fc-card" data-nav="comarca" data-comarca="' + esc(m.id) + '">' +
       '<div class="fc-card-head"><div><h3>' + esc(m.nome) + covMark('comarca', m.id) + '</h3></div></div>' +
@@ -955,15 +960,19 @@ function renderInicio() {
       badgeQuantidade(m.qtdUnidades, 'Unidade', 'Unidades') +
       badgeQuantidade(setores, 'Setor', 'Setores') +
       badgeQuantidade(m.qtdContatos, 'Contato', 'Contatos') + solBtn('comarca', m.id) + '</div></div>';
-  }).join('');
-  c.innerHTML = '<div class="fc-head"><div><h2 class="fc-title">Comarcas</h2>' +
-    '<p class="fc-subtitle fc-subtitle--intro">Consulte a estrutura completa por Comarca, Fórum, Unidade e Setor. Selecione uma Comarca no mapa, no menu suspenso ou na lista abaixo.</p></div></div>' +
-    (comarcas.length ? '<div class="fc-catalog-counts">' +
-      (totalComarcas ? '<span class="fc-pill fc-total-comarcas">' + esc(rotuloQuantidade(totalComarcas, 'Comarca', 'Comarcas')) + '</span>' : '') + '</div>' : '') +
-    '<select id="fc-comarca" class="fc-select">' + opcoesComarcas(comarcas, '') + '</select>' +
-    '<div class="fc-section fc-section--comarcas"><div class="fc-comarcas-grid">' + cardsComarcas + '</div></div>' +
+  };
+  const cardsComarcas = comarcas.map(cardLocal).join('');
+  const cardsOrgaos = orgaos.map(cardLocal).join('');
+  c.innerHTML = '<div class="fc-head"><div><h2 class="fc-title">Comarcas</h2></div>' +
+    (totalComarcas ? '<select id="fc-comarca" class="fc-select fc-select-jump" aria-label="Ir para a comarca">' +
+      opcoesComarcas(comarcas, '', 'Ir para…') + '</select>' : '') + '</div>' +
+    '<p class="fc-subtitle fc-subtitle--intro">' + esc(resumoCatalogo) + '</p>' +
+    '<div class="fc-section fc-section--comarcas"><div class="fc-comarcas-grid">' + cardsComarcas + '</div>' +
+    (cardsOrgaos ? '<div class="fc-divisor">Órgão administrativo</div><div class="fc-orgao-grid">' + cardsOrgaos + '</div>' : '') +
+    '</div>' +
     '<div class="fc-print-footer"><button type="button" class="fc-btn" data-scroll-top title="Voltar ao topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg> Voltar ao topo</button></div>';
-  $('fc-comarca').onchange = (e) => { if (e.target.value) abrirComarca(e.target.value); };
+  const seletor = $('fc-comarca');
+  if (seletor) seletor.onchange = (e) => { if (e.target.value) abrirComarca(e.target.value); };
   c.querySelectorAll('[data-comarca]').forEach(el => {
     el.onclick = () => abrirComarca(el.getAttribute('data-comarca'));
   });
@@ -1925,10 +1934,14 @@ $('btn-sair').onclick = async () => {
 /* ---- árvore de locais do pedido (comarca > fórum > unidade > setor) ---- */
 let pedSel = new Set(), pedForumAberto = '', pedUnidAberta = '';
 const chavePed = (nivel, id) => nivel + ':' + id;
-function pedCobertos() {
-  if (!logado()) return new Set();
-  if (me.escopo === 'all') return 'all';
-  return new Set((me.escopo || []).map(a => a.nivel + ':' + a.alvo_id));
+// Acesso acima cobre o que está abaixo: comarca liberada inclui os fóruns,
+// as unidades e os setores dela. A marca da árvore usa a mesma regra de
+// `cobre()` que os cartões já usam — chave exata sozinha deixava o fórum
+// selecionável embaixo de uma comarca liberada.
+function pedExato(nivel, id) {
+  if (!logado()) return false;
+  if (me.escopo === 'all') return true;
+  return (me.escopo || []).some(a => a.nivel === nivel && String(a.alvo_id) === String(id));
 }
 function pedDescendentes(com) {
   const fora = [];
@@ -1950,9 +1963,8 @@ function preencherLocais() {
   renderArvore();
 }
 function pedLinha(nivel, id, nome, detalhe, extraCls, temFilhos, aberto, onAbrir) {
-  const cob = pedCobertos();
   const k = chavePed(nivel, id);
-  const ja = cob === 'all' || cob.has(k);
+  const ja = cobre(nivel, id);
   const linha = document.createElement('div');
   linha.className = 'fa-loc' + (extraCls ? ' ' + extraCls : '');
   const chk = document.createElement('input');
@@ -1966,18 +1978,26 @@ function pedLinha(nivel, id, nome, detalhe, extraCls, temFilhos, aberto, onAbrir
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'fa-nome-btn';
     btn.textContent = (aberto ? '▾ ' : '▸ ') + nome;
+    btn.title = ja ? 'Já incluído no seu acesso — abra para ver as unidades e os setores' : 'Abrir para escolher unidades e setores';
     btn.onclick = e => { e.preventDefault(); e.stopPropagation(); onAbrir(); };
     meio.appendChild(btn);
   } else {
     const b = document.createElement('span'); b.className = 'fa-loc-nome'; b.textContent = nome; meio.appendChild(b);
   }
   if (detalhe) { const sm = document.createElement('small'); sm.textContent = detalhe; meio.appendChild(sm); }
-  if (ja && cob !== 'all') {
+  if (ja && me.escopo !== 'all') {
     linha.classList.add('fa-loc--liberado');
-    const jv = document.createElement('small');
-    jv.className = 'fa-loc-tag';
-    jv.textContent = '✓ já liberado';
-    meio.appendChild(jv);
+    const exato = pedExato(nivel, id);
+    // A etiqueta aparece onde o acesso começa: no nível concedido ("já
+    // liberado") e no fórum logo abaixo de uma comarca liberada. Repetir a
+    // pílula em unidade e setor transformava a árvore num paredão de tags.
+    if (exato || nivel === 'forum') {
+      const jv = document.createElement('small');
+      jv.className = 'fa-loc-tag';
+      jv.textContent = exato ? '✓ já liberado' : '✓ incluído na comarca';
+      jv.title = exato ? '' : 'A comarca liberada já inclui este fórum e tudo abaixo dele.';
+      meio.appendChild(jv);
+    }
   }
   linha.appendChild(meio);
   linha.onclick = e => {
@@ -2400,25 +2420,106 @@ aplicarTema();
 try { sincronizarFavs(); } catch (e) {}
 
 /* ---- notificações ---- */
+// Agrupadas por estado (não lidas / já lidas), com ícone por tipo e tempo
+// relativo. O carimbo do banco é UTC (`datetime('now')`), então a leitura
+// converte para o fuso do navegador antes de comparar com o agora.
+const SVG_NT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">';
+const NOTIF_ICONES = {
+  aprovada: { classe: 'ok', svg: SVG_NT + '<path d="M20 6 9 17l-5-5"/></svg>' },
+  recusada: { classe: 'erro', svg: SVG_NT + '<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg>' },
+  solicitacao: { classe: 'pedido', svg: SVG_NT + '<path d="M4 5h16v14H4z"/><path d="m4 7 8 6 8-6"/></svg>' },
+  pedido: { classe: 'pedido', svg: SVG_NT + '<path d="M4 5h16v14H4z"/><path d="m4 7 8 6 8-6"/></svg>' },
+  contato: { classe: 'contato', svg: SVG_NT + '<path d="M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>' },
+  info: { classe: 'info', svg: SVG_NT + '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>' }
+};
+function notifIcone(tipo) {
+  const t = NOTIF_ICONES[String(tipo || 'info')] || NOTIF_ICONES.info;
+  return '<span class="nt-icone nt-icone--' + t.classe + '" aria-hidden="true">' + t.svg + '</span>';
+}
+function notifQuando(v) {
+  const bruto = String(v || '');
+  const d = new Date(bruto ? bruto.replace(' ', 'T') + 'Z' : '');
+  if (isNaN(d.getTime())) return { curto: bruto, titulo: bruto, iso: '' };
+  const min = Math.floor((Date.now() - d.getTime()) / 60000);
+  let curto;
+  if (min < 1) curto = 'agora';
+  else if (min < 60) curto = 'há ' + min + ' min';
+  else if (min < 1440) {
+    const h = Math.floor(min / 60);
+    curto = 'há ' + h + (h === 1 ? ' hora' : ' horas');
+  } else if (min < 2880) curto = 'ontem';
+  else if (min < 10080) curto = 'há ' + Math.floor(min / 1440) + ' dias';
+  else curto = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const titulo = d.toLocaleString('pt-BR',
+    { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return { curto: curto, titulo: titulo, iso: d.toISOString() };
+}
+function notifHtml(n) {
+  const nova = !n.lida;
+  const q = notifQuando(n.data);
+  const botao = nova
+    ? '<button type="button" class="nt-lida" data-nid="' + n.id + '" title="Marcar como lida" aria-label="Marcar esta notificação como lida">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7"/></svg></button>'
+    : '';
+  return '<li class="nt-item' + (nova ? ' nt-item--nova' : '') + '">' +
+    notifIcone(n.tipo) +
+    '<div class="nt-corpo">' +
+      '<p class="nt-texto">' + esc(n.texto) + '</p>' +
+      '<p class="nt-meta"><time datetime="' + esc(q.iso) + '" title="' + esc(q.titulo) + '">' + esc(q.curto) + '</time></p>' +
+    '</div>' + botao +
+  '</li>';
+}
+function notifGrupo(titulo, itens) {
+  return '<section class="nt-grupo">' +
+    '<h2 class="nt-grupo-tit">' + esc(titulo) + ' <span class="nt-conta">' + itens.length + '</span></h2>' +
+    '<ul class="nt-lista">' + itens.map(notifHtml).join('') + '</ul>' +
+  '</section>';
+}
+function notifListaHtml(lista) {
+  const naoLidas = lista.filter(n => !n.lida);
+  const lidas = lista.filter(n => n.lida);
+  const grupos = [
+    naoLidas.length ? notifGrupo('Não lidas', naoLidas) : '',
+    lidas.length ? notifGrupo('Já lidas', lidas) : ''
+  ].filter(Boolean).join('');
+  return grupos || notifVazio();
+}
+function notifVazio() {
+  return '<div class="nt-vazio">' +
+    '<span class="nt-vazio-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>' +
+    '<b>Nada por aqui</b>' +
+    '<p>Avisos de solicitações, aprovações e mudanças nos contatos aparecem nesta aba.</p>' +
+  '</div>';
+}
 async function notifBadge() {
   if (!logado()) { $('notif-count').textContent = ''; return; }
   const r = await (await fetch('/api/notificacoes', { headers: auth() })).json();
   $('notif-count').textContent = r.nao_lidas ? r.nao_lidas : '';
 }
 async function carregarNotificacoes() {
-  $('notif-logado').classList.toggle('hidden', !logado());
-  $('notif-entrar').classList.toggle('hidden', logado());
-  if (!logado()) return;
-  const r = await (await fetch('/api/notificacoes', { headers: auth() })).json();
-  $('notifs').innerHTML = (r.lista || []).map(n =>
-    `<li${n.lida ? '' : ' class="nao-lida"'}>${esc(n.texto)} <i>${esc(n.data)}</i>` +
-    (n.lida ? '' : ` <button class="btn-ghost dark" data-nid="${n.id}">Marcar como lida</button>`) +
-    `</li>`).join('') || '<li>Não há notificações.</li>';
-  $('notif-count').textContent = r.nao_lidas ? r.nao_lidas : '';
+  const dentro = logado();
+  $('notif-logado').classList.toggle('hidden', !dentro);
+  $('notif-entrar').classList.toggle('hidden', dentro);
   const bt = $('btn-todas-lidas');
-  if (bt) bt.classList.toggle('hidden', !(r.nao_lidas > 0));
-  document.querySelectorAll('#notifs [data-nid]').forEach(b => {
+  if (!dentro) {
+    $('notif-resumo').textContent = '';
+    if (bt) bt.classList.add('hidden');
+    return;
+  }
+  const r = await (await fetch('/api/notificacoes', { headers: auth() })).json();
+  const lista = Array.isArray(r.lista) ? r.lista : [];
+  const naoLidas = lista.filter(n => !n.lida);
+  $('notif-lista').innerHTML = notifListaHtml(lista);
+  $('notif-resumo').textContent = !lista.length
+    ? ''
+    : naoLidas.length
+      ? naoLidas.length + (naoLidas.length === 1 ? ' não lida' : ' não lidas') + ' · ' + lista.length + ' no total'
+      : 'Tudo lido · ' + lista.length + (lista.length === 1 ? ' notificação' : ' notificações');
+  $('notif-count').textContent = naoLidas.length ? naoLidas.length : '';
+  if (bt) bt.classList.toggle('hidden', !naoLidas.length);
+  document.querySelectorAll('#notif-lista [data-nid]').forEach(b => {
     b.onclick = async () => {
+      b.disabled = true;
       await fetch('/api/notificacoes/lida', { method: 'POST', headers: auth(),
         body: JSON.stringify({ id: +b.dataset.nid }) });
       carregarNotificacoes();
@@ -2943,7 +3044,7 @@ $('btn-demo-gestor').onclick = () => entrarDemo('gestor', $('btn-demo-gestor'));
 const DEMO_ESCRITA = [
   '#fc-novo', '#btn-novo-contato', '#btn-novo-util', '[data-gerais-novo]',
   '[data-edit]', '[data-del]', '[data-conf]', '[data-conf-i]',
-  '#btn-todas-lidas', '#notifs [data-nid]', '#usuarios [data-usu]',
+  '#btn-todas-lidas', '#notif-lista [data-nid]', '#usuarios [data-usu]',
   '#pedidos button', '#ped-aprovar-lote', '#btn-backup',
   '#btn-pedir', '#p-enviar', '#c-enviar'
 ].join(',');
@@ -2954,7 +3055,7 @@ function demoAcao(el) {
   if (el.matches('[data-conf]')) return 'marcar este contato como conferido';
   if (el.matches('[data-conf-i]')) return 'reconfirmar este contato';
   if (el.matches('#btn-pedir, #p-enviar, #c-enviar')) return 'enviar uma solicitação de acesso';
-  if (el.matches('#btn-todas-lidas, #notifs [data-nid]')) return 'marcar notificações como lidas';
+  if (el.matches('#btn-todas-lidas, #notif-lista [data-nid]')) return 'marcar notificações como lidas';
   if (el.matches('#usuarios [data-usu]')) return 'ativar ou desativar um usuário';
   if (el.matches('#pedidos button, #ped-aprovar-lote')) return 'aprovar ou recusar uma solicitação';
   if (el.matches('#btn-backup')) return 'gerar um backup do banco';

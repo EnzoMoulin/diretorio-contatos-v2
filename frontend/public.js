@@ -679,8 +679,8 @@ function fmtTipoContato(tipo) {
     }
   }
 
-  function opcoesComarcas(comarcas, selecionado) {
-    return '<option value="">Selecione a Comarca</option>' + (comarcas || []).filter(function (m) { return !ehOrgao(m); }).map(function (m) {
+  function opcoesComarcas(comarcas, selecionado, rotuloVazio) {
+    return '<option value="">' + esc(rotuloVazio || "Selecione a Comarca") + "</option>" + (comarcas || []).filter(function (m) { return !ehOrgao(m); }).map(function (m) {
       var n = m.qtdContatos || 0;
       return '<option value="' + esc(m.id) + '"' + (String(m.id) === String(selecionado) ? " selected" : "") + ">" + esc(m.nome) + " (" + n + (n === 1 ? " contato)" : " contatos)") + "</option>";
     }).join("");
@@ -846,8 +846,13 @@ function fmtTipoContato(tipo) {
     estado.comarcaId = "";
     estado.forumId = "";
     estado.noId = "";
-    var comarcas = ((estado.dados && estado.dados.comarcas) || []).filter(function (m) { return !ehOrgao(m); });
+    var todas = (estado.dados && estado.dados.comarcas) || [];
+    var comarcas = todas.filter(function (m) { return !ehOrgao(m); });
+    var orgaos = todas.filter(ehOrgao);
     var totalComarcas = comarcas.length;
+    var totalContatos = comarcas.reduce(function (total, m) { return total + Number(m.qtdContatos || 0); }, 0);
+    var resumoCatalogo = rotuloQuantidade(totalComarcas, "comarca", "comarcas") +
+      (totalContatos ? " · " + totalContatos.toLocaleString("pt-BR") + (totalContatos === 1 ? " contato" : " contatos") : "");
     var cardsComarcas = comarcas.map(function (m) {
       var setores = (m.foruns || []).reduce(function (total, f) { return total + qtdSetores(f.nos || []); }, 0);
       return '<div class="fc-card" data-nav="comarca" data-comarca="' + esc(m.id) + '">' +
@@ -858,12 +863,21 @@ function fmtTipoContato(tipo) {
         badgeQuantidade(setores, "Setor", "Setores") +
         badgeQuantidade(m.qtdContatos, "Contato", "Contatos") + "</div></div>";
     }).join("");
-    c.innerHTML = '<div class="fc-head"><div><h2 class="fc-title">Comarcas</h2>' +
-      '<p class="fc-subtitle fc-subtitle--intro">Consulte a estrutura completa por Comarca, Fórum, Unidade e Setor. Selecione uma Comarca no mapa, no menu suspenso ou na lista abaixo.</p></div></div>' +
-      (comarcas.length ? '<div class="fc-catalog-counts">' +
-        (totalComarcas ? '<span class="fc-pill fc-total-comarcas">' + esc(rotuloQuantidade(totalComarcas, "Comarca", "Comarcas")) + "</span>" : "") + "</div>" : "") +
-      '<select id="fc-comarca" class="fc-select">' + opcoesComarcas(comarcas.filter(function (m) { return !ehOrgao(m); }), "") + "</select>" +
-      '<div class="fc-section fc-section--comarcas"><div class="fc-comarcas-grid">' + cardsComarcas + "</div></div>" +
+    var cardsOrgaos = orgaos.map(function (m) {
+      return '<div class="fc-card" data-nav="comarca" data-comarca="' + esc(m.id) + '">' +
+        '<div class="fc-card-head"><div><h3>' + esc(m.nome) + "</h3></div></div>" +
+        '<div class="fc-meta">' +
+        badgeQuantidade(m.qtdUnidades, "Unidade", "Unidades") +
+        badgeQuantidade(qtdSetores(m.nos || []), "Setor", "Setores") +
+        badgeQuantidade(m.qtdContatos, "Contato", "Contatos") + "</div></div>";
+    }).join("");
+    c.innerHTML = '<div class="fc-head"><div><h2 class="fc-title">Comarcas</h2></div>' +
+      (totalComarcas ? '<select id="fc-comarca" class="fc-select fc-select-jump" aria-label="Ir para a comarca">' +
+        opcoesComarcas(comarcas, "", "Ir para…") + "</select>" : "") + "</div>" +
+      '<p class="fc-subtitle fc-subtitle--intro">' + esc(resumoCatalogo) + "</p>" +
+      '<div class="fc-section fc-section--comarcas"><div class="fc-comarcas-grid">' + cardsComarcas + "</div>" +
+      (cardsOrgaos ? '<div class="fc-divisor">Órgão administrativo</div><div class="fc-orgao-grid">' + cardsOrgaos + "</div>" : "") +
+      "</div>" +
       '<div class="fc-print-footer"><button type="button" class="fc-btn" data-scroll-top title="Voltar ao topo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg> Voltar ao topo</button></div>';
     var seletor = document.getElementById("fc-comarca");
     if (seletor) seletor.onchange = function () { if (seletor.value) abrirComarca(seletor.value); };
