@@ -874,7 +874,7 @@ function fmtTipoContato(tipo) {
     c.innerHTML = '<div class="fc-head"><div><h2 class="fc-title">Comarcas</h2></div>' +
       (totalComarcas ? '<select id="fc-comarca" class="fc-select fc-select-jump" aria-label="Ir para a comarca">' +
         opcoesComarcas(comarcas, "", "Ir para…") + "</select>" : "") + "</div>" +
-      '<p class="fc-subtitle fc-subtitle--intro">' + resumoCatalogo + "</p>" +
+      '<p class="fc-subtitle fc-subtitle--intro">' + esc(resumoCatalogo) + "</p>" +
       '<div class="fc-section fc-section--comarcas"><div class="fc-comarcas-grid">' + cardsComarcas + "</div>" +
       (cardsOrgaos ? '<div class="fc-divisor">Órgão administrativo</div><div class="fc-orgao-grid">' + cardsOrgaos + "</div>" : "") +
       "</div>" +
