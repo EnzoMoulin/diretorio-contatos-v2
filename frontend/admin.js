@@ -1819,6 +1819,11 @@ async function refresh() {
   // O bloco da demonstração vive no rodapé da sidebar; some quando alguém
   // entra e volta no logout. Sem demo_login ele nunca aparece.
   aplicarPortao();
+  // O cadastro só existe para quem ainda não entrou: logado, a identidade já
+  // está resolvida e o caminho é "Solicitar locais". No demo o portão deslogado
+  // ocupa o lugar do botão, e a conta demo é somente leitura.
+  const semEscopo = dentro && me && !me.admin && me.escopo !== 'all' &&
+    (!Array.isArray(me.escopo) || !me.escopo.length);
   $('btn-pedir').classList.toggle('hidden', dentro || demoLogin);
   // Quem enxerga todos os locais não tem o que pedir: o botão da árvore só
   // faz sentido para escopo parcial — mesmo critério do botão por nó, que não
@@ -1840,8 +1845,6 @@ async function refresh() {
     sessionStorage.setItem('pedirAposLogin', 'cadastro');
     location.href = '/oauth/login';
   };
-  const semEscopo = dentro && me && !me.admin && me.escopo !== 'all' &&
-    (!Array.isArray(me.escopo) || !me.escopo.length);
   const av = $('aviso-sem-escopo');
   if (av) {
     av.classList.toggle('hidden', !semEscopo);
