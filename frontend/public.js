@@ -1372,7 +1372,6 @@ function fmtTipoContato(tipo) {
       estado.carregando = false;
       estado.dados = dados && dados.comarcas ? dados : { comarcas: [] };
       atualizarMapaDados();
-      ajustarLegendaMapa();
       renderInicio();
       abrirLinkContato();
     }).catch(function (erro) {
