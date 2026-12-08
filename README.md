@@ -235,7 +235,10 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   público é manual, porque o ambiente é somente leitura) ou automática, quando
   o servidor roda com `SIMULACAO_AUTO_APROVAR=1`; o acesso libera na conta
   Google do solicitante. Servidor barra duplicata, excesso de pendentes e tudo
-  fora do escopo (403).
+  fora do escopo (403). A árvore usa a mesma regra dos cartões: comarca liberada
+  cobre os fóruns, as unidades e os setores abaixo dela — o que já é seu aparece
+  desabilitado e etiquetado ("já liberado" ou "incluído na comarca"), para não
+  pedir de novo o que o acesso atual já alcança.
 - **Registro de alterações**: criar / editar / remover / pedidos / aprovações, com
   **gráfico de alterações por mês** (12 meses, SVG desenhado pelo DOM, mês vazio como zero)
   e a lista das últimas 50 com o autor de cada uma. No ambiente público o banco renasce a
@@ -254,7 +257,10 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   já no modo de ampliação, sem passar pela tela de primeiro acesso.
 - **Notificações** (só logado): solicitações chegam aos admins, aprovação
   chega ao solicitante, criar/editar/remover avisa os admins; badge de não
-  lidas, marcar uma/todas como lidas. A aba só aparece após o login.
+  lidas, marcar uma/todas como lidas. A lista separa **não lidas** e **já lidas**,
+  usa ícone por tipo e tempo relativo ("há 3 horas", "ontem") com a data completa
+  no `title`; a ação de marcar uma como lida fica em cada item e o estado vazio
+  explica o que aparece ali. A aba só aparece após o login.
 - **Configurações**: tema claro/escuro para todo mundo (externo e interno,
   com ou sem login); logado ganha dados da conta (sem senha: identidade Google)
 - **E-mails clicáveis**: toda coluna de e-mail abre o app de e-mail (mailto)
