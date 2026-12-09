@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
-<link rel="stylesheet" href="style.css?v=9d7e2283">
+<link rel="stylesheet" href="style.css?v=a88eb001">
 </head>
 <body>
 <div class="app-container">
@@ -122,9 +122,9 @@
             <div class="fa-field fa-full" id="bloco-admin"><label style="flex-direction:row;align-items:center;gap:8px;font-weight:400"><input type="checkbox" id="p-admin" style="width:auto"> Solicitar também perfil de Administrador (administração total — para testar o fluxo de administrador)</label></div>
             <div class="fa-field fa-full" id="bloco-locais">
               <label>Locais solicitados <span class="fa-dica" id="ped-sel-count"></span></label>
-              <p class="fa-dica" style="margin:0">Marque a comarca inteira ou abra os fóruns e marque unidades e setores. Marcar um nível já inclui tudo abaixo dele; o que seu acesso já cobre aparece marcado e não precisa ser pedido de novo.</p>
+              <p class="fa-dica" style="margin:0">Marque a comarca inteira ou abra os fóruns e marque unidades e setores. A Sede Administrativa aparece à parte, com as unidades direto sob ela. Marcar um nível já inclui tudo abaixo dele; o que seu acesso já cobre aparece marcado e não precisa ser pedido de novo.</p>
               <div class="fa-filtro-ped">
-                <input id="p-filtro" type="search" autocomplete="off" placeholder="Filtrar comarcas por nome…" aria-label="Filtrar comarcas por nome">
+                <input id="p-filtro" type="search" autocomplete="off" placeholder="Filtrar locais por nome…" aria-label="Filtrar locais por nome">
                 <span class="fa-dica" id="ped-comarcas-n"></span>
               </div>
               <div id="p-arvore" class="fa-unidades" aria-live="polite">Carregando locais...</div>
@@ -502,6 +502,6 @@
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="mapa.js?v=ea6778bc"></script>
-<script src="admin.js?v=1c7c28ae"></script>
+<script src="admin.js?v=b22827dc"></script>
 </body>
 </html>

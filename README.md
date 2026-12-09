@@ -218,8 +218,9 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   senha; com acesso aprovado, eleva e libera
   gestão por escopo + Solicitações + Registro), **Solicitar acesso** (primeiro
   acesso, só identidade) e **Solicitar locais** (árvore com a lista completa
-  das 69 comarcas, com filtro por nome, e fórum > unidade > setor dentro de
-  cada uma, para quem já tem cadastro); **Sair do acesso administrativo**
+  das 69 comarcas, filtro por nome e a Sede Administrativa em bloco próprio —
+  é órgão, não comarca —, com fórum > unidade > setor dentro das comarcas e
+  unidade > setor sob a Sede, para quem já tem cadastro); **Sair do acesso administrativo**
   volta à consulta, continua no interno e invalida a sessão no servidor.
   No demo público, **Solicitar locais** abre o formulário completo para o avaliador
   percorrer a árvore; só o botão de envio fica desligado, com aviso. O badge do

@@ -2052,6 +2052,11 @@ function pedDescendentes(com) {
       (u.filhos || []).forEach(s => fora.push(chavePed('setor', s.id)));
     });
   });
+  // A Sede não tem fórum: as unidades penduram direto na raiz do órgão.
+  (com.nos || []).forEach(u => {
+    fora.push(chavePed('unidade', u.id));
+    (u.filhos || []).forEach(s => fora.push(chavePed('setor', s.id)));
+  });
   return fora;
 }
 function preencherLocais() {
@@ -2071,7 +2076,16 @@ function pedComarcasVisiveis() {
     (!termo || normBusca(m.nome).indexOf(termo) >= 0))
     .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 }
-function pedLinha(nivel, id, nome, detalhe, extraCls, temFilhos, aberto, onAbrir) {
+// A Sede é pedível como órgão, mas não entra na lista alfabética: ela não é
+// uma comarca judiciária e misturá-la entre "Afonso Cláudio" e "Água Doce"
+// sugeriria que é mais uma. O bloco próprio fica no topo e é filtrável pelo
+// mesmo campo.
+function pedOrgaoVisivel() {
+  const termo = normBusca($('p-filtro') ? $('p-filtro').value : '');
+  return (H.comarcas || []).filter(m => ehOrgao(m) &&
+    (!termo || normBusca(m.nome).indexOf(termo) >= 0))[0] || null;
+}
+function pedLinha(nivel, id, nome, detalhe, extraCls, temFilhos, aberto, onAbrir, tagCobertura) {
   const k = chavePed(nivel, id);
   const ja = cobre(nivel, id);
   const linha = document.createElement('div');
@@ -2100,11 +2114,14 @@ function pedLinha(nivel, id, nome, detalhe, extraCls, temFilhos, aberto, onAbrir
     // A etiqueta aparece onde o acesso começa: no nível concedido ("já
     // liberado") e no fórum logo abaixo de uma comarca liberada. Repetir a
     // pílula em unidade e setor transformava a árvore num paredão de tags.
-    if (exato || nivel === 'forum') {
+    if (exato || tagCobertura || nivel === 'forum') {
       const jv = document.createElement('small');
       jv.className = 'fa-loc-tag';
-      jv.textContent = exato ? '✓ já liberado' : '✓ incluído na comarca';
-      jv.title = exato ? '' : 'A comarca liberada já inclui este fórum e tudo abaixo dele.';
+      jv.textContent = exato ? '✓ já liberado'
+        : (tagCobertura ? '✓ incluído no órgão' : '✓ incluído na comarca');
+      jv.title = exato ? ''
+        : (tagCobertura ? 'O órgão liberado já inclui esta unidade e tudo abaixo dela.'
+                        : 'A comarca liberada já inclui este fórum e tudo abaixo dele.');
       meio.appendChild(jv);
     }
   }
@@ -2146,8 +2163,11 @@ function atualizarContagemPed() {
   if (!alvo) return;
   const total = (H.comarcas || []).filter(m => !ehOrgao(m)).length;
   const vis = pedComarcasVisiveis().length;
-  alvo.textContent = (!total || vis === total) ? plur(total, 'comarca', 'comarcas')
+  const org = !!pedOrgaoVisivel();
+  let texto = vis === total ? plur(total, 'comarca', 'comarcas')
     : `${vis} de ${total} comarcas`;
+  if (org) texto = vis ? texto + ' + Sede' : 'Sede Administrativa';
+  alvo.textContent = total ? texto : '';
 }
 function renderArvore(manterRolagem) {
   const box = $('p-arvore');
@@ -2156,14 +2176,55 @@ function renderArvore(manterRolagem) {
   box.textContent = '';
   const total = (H.comarcas || []).filter(m => !ehOrgao(m)).length;
   const lista = pedComarcasVisiveis();
-  if (!total || !lista.length) {
+  const org = pedOrgaoVisivel();
+  if (!total && !org) {
     const aviso = document.createElement('p');
     aviso.className = 'fa-dica';
     aviso.style.margin = '6px 4px';
-    aviso.textContent = total ? 'Nenhuma comarca com esse nome.' : 'Os locais não carregaram. Recarregue a página para tentar de novo.';
+    aviso.textContent = 'Os locais não carregaram. Recarregue a página para tentar de novo.';
     box.appendChild(aviso);
     atualizarContagemPed();
     return;
+  }
+  if (!lista.length && !org) {
+    const aviso = document.createElement('p');
+    aviso.className = 'fa-dica';
+    aviso.style.margin = '6px 4px';
+    aviso.textContent = 'Nenhum local com esse nome.';
+    box.appendChild(aviso);
+    atualizarContagemPed();
+    return;
+  }
+  // Uma unidade e os setores dela valem nos dois caminhos: dentro de um fórum
+  // (comarca) e direto sob a raiz (Sede, que não tem fórum).
+  const appendUnidade = (u, clsU, clsS, tagCobertura) => {
+    const abertoU = pedUnidAberta.has(String(u.id));
+    const linhaU = pedLinha('unidade', u.id, u.nome, null, clsU, (u.filhos || []).length > 0, abertoU,
+      () => {
+        if (abertoU) pedUnidAberta.delete(String(u.id));
+        else pedUnidAberta.add(String(u.id));
+        renderArvore(true);
+      }, tagCobertura);
+    if (u.selecionavelAcesso === false) linhaU.querySelector('input').disabled = true;
+    box.appendChild(linhaU);
+    if (!abertoU) return;
+    (u.filhos || []).forEach(s => {
+      const linhaS = pedLinha('setor', s.id, s.nome, null, clsS, false);
+      if (s.selecionavelAcesso === false) linhaS.querySelector('input').disabled = true;
+      box.appendChild(linhaS);
+    });
+  };
+  if (org) {
+    const abertoO = pedComAberto.has(String(org.id));
+    const detO = `órgão • ${plur((org.nos || []).length, 'unidade', 'unidades')} • ${plur(org.qtdContatos || 0, 'contato', 'contatos')}`;
+    box.appendChild(pedLinha('comarca', org.id, org.nome, detO, 'fa-loc--comarca fa-loc--orgao',
+      (org.nos || []).length > 0, abertoO,
+      () => {
+        if (abertoO) pedComAberto.delete(String(org.id));
+        else pedComAberto.add(String(org.id));
+        renderArvore(true);
+      }));
+    if (abertoO) (org.nos || []).forEach(u => appendUnidade(u, 'fa-loc--sub', 'fa-loc--sub2', true));
   }
   lista.forEach(com => {
     const abertoC = pedComAberto.has(String(com.id));
@@ -2198,23 +2259,7 @@ function renderArvore(manterRolagem) {
           renderArvore(true);
         }));
       if (!abertoF) return;
-      (f.nos || []).forEach(u => {
-        const abertoU = pedUnidAberta.has(String(u.id));
-        const linhaU = pedLinha('unidade', u.id, u.nome, null, 'fa-loc--sub2', (u.filhos || []).length > 0, abertoU,
-          () => {
-            if (abertoU) pedUnidAberta.delete(String(u.id));
-            else pedUnidAberta.add(String(u.id));
-            renderArvore(true);
-          });
-        if (u.selecionavelAcesso === false) linhaU.querySelector('input').disabled = true;
-        box.appendChild(linhaU);
-        if (!abertoU) return;
-        (u.filhos || []).forEach(s => {
-          const linhaS = pedLinha('setor', s.id, s.nome, null, 'fa-loc--sub3', false);
-          if (s.selecionavelAcesso === false) linhaS.querySelector('input').disabled = true;
-          box.appendChild(linhaS);
-        });
-      });
+      (f.nos || []).forEach(u => appendUnidade(u, 'fa-loc--sub2', 'fa-loc--sub3'));
     });
   });
   box.scrollTop = top;
@@ -2234,7 +2279,7 @@ async function abrirPedidoNovo(modo) {
   const tituloPed = document.querySelector('#view-pedido .fa-head h2');
   if (tituloPed) tituloPed.textContent = modoLocais ? 'Solicitar acesso a locais' : 'Solicitar acesso administrativo';
   $('ped-hint').textContent = modoLocais
-    ? 'Escolha comarcas, fóruns, unidades ou setores para ampliar seu acesso. O que já está liberado aparece marcado.'
+    ? 'Escolha comarcas, a Sede, fóruns, unidades ou setores para ampliar seu acesso. O que já está liberado aparece marcado.'
     : 'Identidade + locais num só pedido. Sem marcar nada, vale só o cadastro.';
   if (logado()) {
     $('p-nome').value = '';
@@ -2837,7 +2882,11 @@ function renderPedidos(){
     pedNormalizar(p.nome).includes(termo) || pedNormalizar(p.email).includes(termo));
   $('pedidos').innerHTML = lista.map(p => {
     const nivel = p.nivel === 'admin' ? 'admin' : (p.nivel || 'cadastro');
-    const nivelRotulo = { comarca: 'Comarca', forum: 'Fórum', unidade: 'Unidade', setor: 'Setor', admin: 'Administrador', cadastro: 'Cadastro' }[nivel] || nivel;
+    // A Sede é gravada como `comarca` (é a raiz da tabela), mas chamá-la de
+    // comarca no cartão de solicitação seria falso: o tipo da linha manda.
+    const orgaoPed = nivel === 'comarca' && String(p.comarca_tipo || '').toUpperCase() === 'ORGAO';
+    const nivelRotulo = orgaoPed ? 'Órgão'
+      : ({ comarca: 'Comarca', forum: 'Fórum', unidade: 'Unidade', setor: 'Setor', admin: 'Administrador', cadastro: 'Cadastro' }[nivel] || nivel);
     const alvo = p.nivel === 'admin' && !p.alvo_id
       ? 'Perfil de administrador'
       : (p.alvo_nome || p.localidade || 'Sem local definido');
@@ -2917,6 +2966,13 @@ function pedPreselecionar(nivel, id) {
         (u.filhos || []).forEach(s => {
           if (nivel === 'setor' && String(s.id) === id) { alvo = s; comId = m.id; forumId = f.id; unidId = u.id; }
         });
+      });
+    });
+    // Unidades da Sede: sem fórum, penduram direto na raiz.
+    (m.nos || []).forEach(u => {
+      if (nivel === 'unidade' && String(u.id) === id) { alvo = u; comId = m.id; }
+      (u.filhos || []).forEach(s => {
+        if (nivel === 'setor' && String(s.id) === id) { alvo = s; comId = m.id; unidId = u.id; }
       });
     });
   });
