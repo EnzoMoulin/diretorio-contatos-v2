@@ -1788,6 +1788,64 @@ if (avisoDemoX) {
     if (av) av.classList.add('hidden');
   };
 }
+// Configurações · linha Escopo. O selo do cabeçalho tem teto de uma linha; aqui
+// a lista cabe em largura de parágrafo, mas um gestor com muitos escopos enchia
+// o cartão de endereços. Até três, tudo à vista; do quarto em diante, o resto
+// abre num disclosure (`aria-expanded` + `hidden`), e nada some para quem usa
+// leitor de tela — o botão diz quantos estão escondidos.
+const ESCOPOS_VISIVEIS = 3;
+// O `refresh()` repinta o cartão a cada ação; sem esta flag, o disclosure
+// fecharia sozinho no meio da leitura. Vive só nesta carga de página.
+let escopoRestoAberto = false;
+
+function pintarEscopo(me) {
+  const alvo = $('conf-escopo');
+  alvo.textContent = '';
+  const escopos = (me.perfil && me.perfil.escopos) || [];
+  if (!escopos.length) {
+    alvo.textContent = me.escopo === 'all'
+      ? 'Todos os locais (administrador).'
+      : 'Sem escopo — a visão é só de consulta.';
+    return;
+  }
+  // DOM, não innerHTML: nome de unidade é dado e não passa por construtor de
+  // string — aqui não há superfície de injeção para o `test_render_seguro`
+  // vigiar. Os itens são `span` porque `.config-value` é flex-column.
+  const linha = (e) => {
+    const s = document.createElement('span');
+    s.className = 'config-escopo-item';
+    s.textContent = `${e.nome} (${e.nivel})`;
+    return s;
+  };
+  escopos.slice(0, ESCOPOS_VISIVEIS).forEach(e => alvo.appendChild(linha(e)));
+  if (escopos.length <= ESCOPOS_VISIVEIS) return;
+
+  const resto = document.createElement('div');
+  resto.id = 'conf-escopo-resto';
+  resto.className = 'config-escopo-resto';
+  resto.hidden = !escopoRestoAberto;
+  escopos.slice(ESCOPOS_VISIVEIS).forEach(e => resto.appendChild(linha(e)));
+  alvo.appendChild(resto);
+
+  const ocultos = escopos.length - ESCOPOS_VISIVEIS;
+  const rotulo = () => (resto.hidden
+    ? (ocultos === 1 ? 'Ver o escopo restante' : `Ver os ${ocultos} escopos restantes`)
+    : 'Mostrar menos');
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'config-ver-mais';
+  botao.setAttribute('aria-expanded', String(!resto.hidden));
+  botao.setAttribute('aria-controls', 'conf-escopo-resto');
+  botao.textContent = rotulo();
+  botao.addEventListener('click', () => {
+    resto.hidden = !resto.hidden;
+    escopoRestoAberto = !resto.hidden;
+    botao.setAttribute('aria-expanded', String(!resto.hidden));
+    botao.textContent = rotulo();
+  });
+  alvo.appendChild(botao);
+}
+
 async function refresh() {
   me = null;
   if (token) {
@@ -1910,13 +1968,7 @@ async function refresh() {
   if (dentro) {
     $('conf-logado').classList.remove('hidden');
     $('conf-conta').textContent = `Usuário: ${me.usuario} · e-mail: ${me.email || '—'}`;
-    // O selo do cabeçalho tem teto de uma linha; aqui a lista aparece inteira,
-    // um escopo por linha, que é onde o nome de fórum/unidade cabe sem corte.
-    const escopos = (me.perfil && me.perfil.escopos) || [];
-    $('conf-escopo').textContent = escopos.length
-      ? escopos.map(e => `${e.nome} (${e.nivel})`).join('\n')
-      : (me.escopo === 'all' ? 'Todos os locais (administrador).'
-        : 'Sem escopo — a visão é só de consulta.');
+    pintarEscopo(me);
   }
   else $('conf-logado').classList.add('hidden');
   $('conf-email').textContent = !me ? 'Entre para ver o estado'
