@@ -359,6 +359,11 @@ def _ip_rede_local(ip):
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS comarcas (
+    -- Nome histórico: guarda TODAS as raízes da árvore, não só comarcas
+    -- judiciárias. A Sede Administrativa é uma raiz como as outras, marcada
+    -- por tipo='ORGAO'; ela não tem fórum (as unidades vão direto nela) e um
+    -- acesso de nível 'comarca' no id dela cobre a estrutura central inteira.
+    -- O nome ficou por compatibilidade; `tipo` é quem distingue.
     id TEXT PRIMARY KEY, nome TEXT NOT NULL UNIQUE,
     ordem_num REAL, ordem_idx INTEGER NOT NULL DEFAULT 0,
     codigo_ibge TEXT NOT NULL DEFAULT '', tipo TEXT NOT NULL DEFAULT '',

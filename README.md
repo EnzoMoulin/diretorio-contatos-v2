@@ -178,7 +178,10 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   `SIMULACAO_AUTO_APROVAR=1` a aprovação é automática, sinalizada na tela.
 - **Tabela de usuários decide permissões**: sem cadastro, mesmo no interno a
   visão seria só consulta; com cadastro, edita os locais do seu escopo
-  (`acessos`, com herança comarca > fórum > unidade > setor); admin edita tudo.
+  (`acessos`, com herança comarca > fórum > unidade > setor; a Sede
+  Administrativa é uma raiz desse mesmo nível — a tabela `comarcas` guarda
+  todas as raízes, e `tipo='ORGAO'` distingue o órgão —, então um acesso
+  `comarca` no id dela cobre a estrutura central inteira); admin edita tudo.
   A herança vale também na leitura do perfil: o selo e a tela de Configurações
   listam só o escopo mais alto de cada ramo, sem repetir o fórum que a comarca
   já cobre
