@@ -544,7 +544,15 @@ body.nav-open .sidebar{transform:translateX(0);visibility:visible;transition:tra
 /* Escopo com vários nomes longos não cabe ao lado do rótulo: empilha, e a
    largura passa a ser a do cartão em vez de uma linha. */
 .config-row--pilha{align-items:flex-start;flex-direction:column;gap:4px}
-.config-row--pilha .config-value{text-align:left;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+.config-row--pilha .config-value{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;line-height:1.5;overflow-wrap:anywhere}
+.config-escopo-item{display:block}
+.config-escopo-resto{width:100%}
+/* Disclosure de texto, não caixa: alvo de 32 px por padding, sem borda. */
+.config-ver-mais{align-self:flex-start;margin-top:4px;padding:7px 2px;border:0;border-radius:6px;background:none;color:#1d4ed8;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.config-ver-mais:hover{text-decoration:underline}
+.config-ver-mais:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+body[data-theme="dark"] .config-ver-mais{color:#93c5fd}
+body[data-theme="dark"] .config-ver-mais:focus-visible{outline-color:#93c5fd}
 .config-row:last-child{border-bottom:0;padding-bottom:0}
 .config-label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8}
 .config-value{font-size:13px;font-weight:600;color:#1e293b;text-align:right}
