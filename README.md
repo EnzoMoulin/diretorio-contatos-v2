@@ -433,7 +433,7 @@ com salt; hashes sha256 legados são convertidos no primeiro login.
 | GET | `/api/setores?unidade_id=` | não | setores da unidade |
 | GET | `/api/contatos?q=&setor_id=&unidade_id=&forum_id=&comarca_id=` | não | lista/busca com escopo |
 | GET | `/api/contatos/<id>` | `X-Admin-Token` | um contato, com o caminho até a comarca (só no seu escopo) |
-| GET | `/api/me` | `X-Admin-Token` | usuário + flag admin + escopo + selo do perfil (`perfil_rotulo`, curto) e lista completa dos escopos (`perfil_lista`) |
+| GET | `/api/me` | `X-Admin-Token` | usuário + flag admin + escopo + selo do perfil (`perfil_rotulo`, curto) e lista completa dos escopos (`perfil_lista`; o `title` do selo usa até três e, acima disso, aponta para Configurações) |
 | GET | `/api/historico` | `X-Admin-Token` (admin) | últimas 50 alterações, com o autor de cada uma |
 | GET | `/api/historico/mensal` | `X-Admin-Token` (admin) | série de 12 meses (meses vazios com zero) e totais por ação — alimenta o gráfico do Registro |
 | GET | `/oauth/login` | não | inicia login com Google |

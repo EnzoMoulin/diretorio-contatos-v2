@@ -1936,12 +1936,16 @@ async function refresh() {
   selo.innerHTML = dentro
     ? ICON_PESSOA + '<span>' + esc(rotuloSelo) + '</span>'
     : '<i>●</i><span>' + esc(rotuloSelo) + '</span>';
-  // O `title` é o único lugar do cabeçalho com a lista inteira; a tela de
-  // Configurações repete o mesmo conteúdo em largura de parágrafo. Não vai
-  // `aria-label`: o ellipsis é visual e o nome acessível já é o texto completo.
-  selo.title = dentro && me.perfil_lista
-    ? 'Escopo: ' + me.perfil_lista
-    : rotuloSelo;
+  // O `title` carrega a lista inteira até três escopos — acima disso ela vira
+  // balão de várias linhas, que ninguém lê: o ponteiro passa a apontar para
+  // Configurações, onde a lista é a mesma do disclosure (mesmo corte em três).
+  // Não vai `aria-label`: o ellipsis é visual e o nome acessível já é o texto.
+  const quantosEscopos = (me.perfil && me.perfil.escopos) ? me.perfil.escopos.length : 0;
+  selo.title = !dentro
+    ? rotuloSelo
+    : (quantosEscopos > ESCOPOS_VISIVEIS
+      ? `${quantosEscopos} escopos — detalhes em Configurações`
+      : (me.perfil_lista ? 'Escopo: ' + me.perfil_lista : rotuloSelo));
   // A lista de pedidos é da administração (o GET /api/pedidos é admin-only).
   // Pedir para quem não é admin devolvia 403 a cada carga da página — e o
   // console do visitante enchia com um erro que não é erro. O badge e a view

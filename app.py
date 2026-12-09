@@ -150,8 +150,10 @@ def rotulo_perfil(escopos, papel="Gestor"):
     caso é `Gestor · Cachoeiro de Itapemirim +12` — 257 px em Arial 12/700,
     medido. O tamanho do selo deixa de depender do dado.
 
-    O que sai do selo continua inteiro em `perfil_lista` (title do selo) e na
-    tela de Configurações.
+    O que sai do selo continua inteiro em `perfil_lista`, que o cliente usa no
+    `title` até três escopos; acima disso o `title` passa a dizer só quantos
+    são e aponta para Configurações, onde os nomes se leem em parágrafo com o
+    mesmo corte em três.
     """
     escopos = list(escopos or [])
     if not escopos:
