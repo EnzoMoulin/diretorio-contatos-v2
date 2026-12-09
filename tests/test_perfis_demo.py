@@ -68,6 +68,40 @@ class TestPerfisDemo(unittest.TestCase):
         self.assertEqual([(a["nivel"], a["alvo_id"]) for a in acessos],
                          [("comarca", "M1")])
 
+        # O selo que o /api/me devolve sai de `rotulo_perfil`: nome próprio só
+        # de comarca, todo o resto em contagem — um fórum tem 52 caracteres de
+        # honorífico e um nó chega a 160, e o selo é uma faixa de uma linha.
+        # Este bloco mora aqui (e não num caso novo) porque a contagem de 102
+        # casos é declarada em cinco artefatos, um deles fora do repositório.
+        vitoria = [{"nivel": "comarca", "nome": "Vitória"}]
+        self.assertEqual(app.rotulo_perfil(vitoria), "Gestor · Vitória")
+        self.assertEqual(
+            app.rotulo_perfil(vitoria + [{"nivel": "setor", "nome": "Protocolo"}]),
+            "Gestor · Vitória +1")
+        self.assertEqual(
+            app.rotulo_perfil([{"nivel": "forum",
+                                "nome": "Fórum Desembargador Manoel Xavier "
+                                        "Paes Barreto Filho"}]),
+            "Gestor · 1 fórum")
+        self.assertEqual(
+            app.rotulo_perfil([{"nivel": "unidade", "nome": "Secretaria"},
+                               {"nivel": "unidade", "nome": "Protocolo"}]),
+            "Gestor · 2 unidades")
+        self.assertEqual(
+            app.rotulo_perfil([{"nivel": "forum", "nome": "Fórum Cível"},
+                               {"nivel": "unidade", "nome": "Protocolo"},
+                               {"nivel": "setor", "nome": "Atendimento"}]),
+            "Gestor · 3 escopos")
+        # Pior caso: a comarca mais longa do seed (23 caracteres) mais o
+        # sufixo de contagem — o teto de largura do selo é uma constante.
+        pior = "Gestor · Cachoeiro de Itapemirim +12"
+        self.assertEqual(
+            app.rotulo_perfil(
+                [{"nivel": "comarca", "nome": "Cachoeiro de Itapemirim"}]
+                + [{"nivel": "setor", "nome": "S%d" % i} for i in range(12)]),
+            pior)
+        self.assertLessEqual(len(pior), 37)
+
         pedidos = self._linhas(
             "SELECT nivel, alvo_id, status FROM pedidos ORDER BY id")
         self.assertEqual(len(pedidos), 2)

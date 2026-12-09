@@ -131,6 +131,43 @@ def _oauth_redirect_base(handler):
 
 NIVEIS = ("comarca", "forum", "unidade", "setor")
 
+# Rótulo do nível no selo do perfil: singular e plural do vocabulário da tela.
+ROTULO_NIVEL = {
+    "comarca": ("comarca", "comarcas"),
+    "forum": ("fórum", "fóruns"),
+    "unidade": ("unidade", "unidades"),
+    "setor": ("setor", "setores"),
+}
+
+
+def rotulo_perfil(escopos, papel="Gestor"):
+    """Selo do perfil: papel + forma do escopo, com teto de largura conhecido.
+
+    Nome próprio só de comarca — o único nível cujo nome é curto (o maior do
+    seed tem 23 caracteres) e reconhecível. Fórum tem 35–52 caracteres de
+    honorífico e nó chega a 160: no selo de uma linha eles viram contagem.
+    A comarca mostrada é a primeira da lista e o resto vira "+N", então o pior
+    caso é `Gestor · Cachoeiro de Itapemirim +12` — 257 px em Arial 12/700,
+    medido. O tamanho do selo deixa de depender do dado.
+
+    O que sai do selo continua inteiro em `perfil_lista` (title do selo) e na
+    tela de Configurações.
+    """
+    escopos = list(escopos or [])
+    if not escopos:
+        return papel
+    comarcas = [e for e in escopos if e.get("nivel") == "comarca"]
+    if comarcas:
+        resto = len(escopos) - 1
+        return f"{papel} · {comarcas[0]['nome']}" + (f" +{resto}" if resto else "")
+    niveis = {e.get("nivel") for e in escopos}
+    if len(niveis) == 1:
+        singular, plural = ROTULO_NIVEL.get(
+            escopos[0].get("nivel"), ("escopo", "escopos"))
+        return f"{papel} · {len(escopos)} {singular if len(escopos) == 1 else plural}"
+    return f"{papel} · {len(escopos)} escopos"
+
+
 INTRANET_ONLY = os.environ.get("INTRANET_ONLY", "1") == "1"
 
 # Login local (usuário/senha) é porta de desenvolvimento e testes.
@@ -2077,24 +2114,40 @@ class Handler(BaseHTTPRequestHandler):
                 # quando o ambiente é somente leitura (demo público).
                 me["aprovacao_automatica"] = SIMULACAO_AUTO_APROVAR
                 rotulo = "Visitante · sem escopo"
+                perfil = {"papel": "Visitante", "escopos": []}
+                lista = ""
                 if row["admin"]:
                     rotulo = "Administrador · todos os locais"
+                    perfil = {"papel": "Administrador", "escopos": []}
                 elif isinstance(esc, list) and esc:
                     mapa = {"comarca": "comarcas", "forum": "foruns",
                             "unidade": "unidades", "setor": "setores"}
-                    nomes = []
+                    escopos, vistos = [], set()
                     for a in esc:
-                        tabela = mapa.get(str(a.get("nivel") or ""))
+                        nivel = str(a.get("nivel") or "")
+                        tabela = mapa.get(nivel)
                         if not tabela:
                             continue
                         t = con.execute(
                             "SELECT nome FROM %s WHERE id=?" % tabela,
                             (a.get("alvo_id"),)).fetchone()
-                        if t and t["nome"] not in nomes:
-                            nomes.append(t["nome"])
-                    if nomes:
-                        rotulo = "Gestor · " + ", ".join(nomes[:3])
+                        # O nome repete entre níveis (há "Secretaria" em fórum
+                        # e em unidade): o par é o que deduplica sem perder
+                        # escopo de outro nível com o mesmo rótulo.
+                        if t and (nivel, t["nome"]) not in vistos:
+                            vistos.add((nivel, t["nome"]))
+                            escopos.append({"nivel": nivel, "nome": t["nome"]})
+                    if escopos:
+                        rotulo = rotulo_perfil(escopos)
+                        perfil = {"papel": "Gestor", "escopos": escopos}
+                        lista = " · ".join(
+                            f"{e['nome']} ({e['nivel']})" for e in escopos)
+                me["perfil"] = perfil
                 me["perfil_rotulo"] = rotulo
+                # O selo do cabeçalho mostra no máximo uma comarca e uma
+                # contagem; a lista inteira vai no `title` dele e na tela de
+                # Configurações, onde a largura é de parágrafo.
+                me["perfil_lista"] = lista
                 return self._json(me)
             if u.path == "/api/pedidos":
                 uid = self._uid()

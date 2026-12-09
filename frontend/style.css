@@ -400,8 +400,10 @@ html{scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent}
 .fc-subtitle .seta{font-size:1.3em;line-height:1}
 .fc-toolbar{display:flex;gap:8px;flex-wrap:wrap}
 .fc-toolbar-end{justify-content:flex-end;margin-bottom:4px}
-.fc-page-head{margin:4px 0 10px;padding-bottom:10px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.fc-page-head>div{flex:1;text-align:center}
+.fc-page-head{margin:4px 0 10px;padding-bottom:10px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+/* min-width:0 é o que deixa o título ceder espaço: item flex nasce com
+   min-width:auto e, sem isso, quem estoura é o selo do perfil. */
+.fc-page-head>div{flex:1;text-align:center;min-width:0}
 body[data-theme="dark"] .fc-page-head{border-color:#334155}
 .fc-page-head .fc-title{font-size:20px;letter-spacing:.04em;text-transform:uppercase;color:#1d4ed8}
 .fc-page-head h1{margin:0;font-size:22px;font-weight:800;color:#0f172a;font-family:Arial,Helvetica,sans-serif;line-height:1.2}
@@ -436,7 +438,11 @@ body[data-theme="dark"] .fc-page-head{border-color:#334155}
 .sidebar-mail{font-size:11.5px;word-break:break-all;margin-top:10px;margin-bottom:-6px}
 .sidebar-public .sidebar-footer{padding:12px 12px 26px}
 .sidebar-public .sidebar-user{margin:14px 0 0}
-.fc-profile{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid #e2e8f0;font-size:12px;font-weight:700;color:#334155;white-space:nowrap;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+.fc-profile{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid #e2e8f0;font-size:12px;font-weight:700;color:#334155;white-space:nowrap;box-shadow:0 1px 3px rgba(15,23,42,.06);max-width:min(18rem,48%);min-width:0}
+/* 18rem cobre o pior caso de `rotulo_perfil` (257 px) e o ellipsis é a rede
+   para quando alguém puser uma string maior: o layout não estoura. */
+.fc-profile>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc-profile>svg,.fc-profile>i{flex:0 0 auto}
 .fc-profile i{font-style:normal;color:#22c55e;font-size:10px}
 .fc-total-localidades{display:inline-flex;align-self:flex-start;margin:2px 0 10px;background:#dbeafe;color:#1e40af;font-weight:800}
 .fc-print-all{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;line-height:1.2;margin-bottom:12px}
@@ -535,6 +541,10 @@ body.nav-open .sidebar{transform:translateX(0);visibility:visible;transition:tra
 .config-hint{margin-top:10px;font-size:11px;color:#94a3b8;line-height:1.4}
 .config-kv{display:flex;flex-direction:column}
 .config-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #f1f5f9}
+/* Escopo com vários nomes longos não cabe ao lado do rótulo: empilha, e a
+   largura passa a ser a do cartão em vez de uma linha. */
+.config-row--pilha{align-items:flex-start;flex-direction:column;gap:4px}
+.config-row--pilha .config-value{text-align:left;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
 .config-row:last-child{border-bottom:0;padding-bottom:0}
 .config-label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8}
 .config-value{font-size:13px;font-weight:600;color:#1e293b;text-align:right}
