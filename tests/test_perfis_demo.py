@@ -102,6 +102,39 @@ class TestPerfisDemo(unittest.TestCase):
             pior)
         self.assertLessEqual(len(pior), 37)
 
+        # A concessão é hierárquica: a comarca cobre o que está abaixo dela, e
+        # o fórum cobre unidade e setor. Uma linha redundante em `acessos`
+        # (concessão antiga, ajuste manual) não pode virar escopo extra no
+        # selo: o gestor lia "Vitória (comarca) · Fórum Cível (forum)" tendo
+        # um escopo só. A linha continua valendo na autorização.
+        self.con.execute(
+            "INSERT INTO setores (id, unidade_id, nome) VALUES ('S1','U1','Protocolo')")
+        self.con.executemany(
+            "INSERT INTO acessos (usuario_id, nivel, alvo_id) VALUES (?,?,?)",
+            [(gid, "forum", "F1"), (gid, "unidade", "U1"), (gid, "setor", "S1")])
+        self.con.commit()
+        brutos = [dict(r) for r in self._linhas(
+            "SELECT nivel, alvo_id FROM acessos WHERE usuario_id=?", (gid,))]
+        self.assertEqual(len(brutos), 4)
+        self.assertEqual(app.escopos_efetivos(self.con, brutos),
+                         [{"nivel": "comarca", "alvo_id": "M1"}])
+        # Sem a comarca sobra o fórum: a regra é de cobertura, não "comarca
+        # ganha sempre" — e o fórum cobre a unidade e o setor abaixo dele.
+        self.con.execute(
+            "DELETE FROM acessos WHERE usuario_id=? AND nivel='comarca'", (gid,))
+        self.con.commit()
+        brutos = [dict(r) for r in self._linhas(
+            "SELECT nivel, alvo_id FROM acessos WHERE usuario_id=?", (gid,))]
+        self.assertEqual(app.escopos_efetivos(self.con, brutos),
+                         [{"nivel": "forum", "alvo_id": "F1"}])
+        # Devolve o banco ao estado que o resto do teste espera.
+        self.con.execute("DELETE FROM acessos WHERE usuario_id=?", (gid,))
+        self.con.execute(
+            "INSERT INTO acessos (usuario_id, nivel, alvo_id) VALUES (?, 'comarca', 'M1')",
+            (gid,))
+        self.con.execute("DELETE FROM setores WHERE id='S1'")
+        self.con.commit()
+
         pedidos = self._linhas(
             "SELECT nivel, alvo_id, status FROM pedidos ORDER BY id")
         self.assertEqual(len(pedidos), 2)
