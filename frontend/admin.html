@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
-<link rel="stylesheet" href="style.css?v=3d263962">
+<link rel="stylesheet" href="style.css?v=29e45cbb">
 </head>
 <body>
 <div class="app-container">
@@ -74,7 +74,7 @@
         <div>
           <h1 class="fc-title">Diretório de Contatos</h1>
         </div>
-        <span class="fc-profile" id="profile-badge"><i>●</i> Visitante</span>
+        <button type="button" class="fc-profile" id="profile-badge"><i>●</i> Visitante</button>
       </div>
       <div class="consulta-layout">
         <section id="consulta-mapa" aria-label="Mapa dos comarcas">
@@ -263,6 +263,7 @@
           <div class="config-card-body">
             <div class="config-kv">
               <div class="config-row"><span class="config-label">Conta</span><span class="config-value" id="conf-conta"></span></div>
+              <div class="config-row config-row--pilha"><span class="config-label">Escopo</span><div class="config-value" id="conf-escopo"></div></div>
             </div>
             <p class="config-hint">Identidade via conta Google institucional — sem senha para gerenciar.</p>
           </div>
@@ -498,6 +499,6 @@
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="mapa.js?v=ea6778bc"></script>
-<script src="admin.js?v=5c69faf4"></script>
+<script src="admin.js?v=aeac6a93"></script>
 </body>
 </html>

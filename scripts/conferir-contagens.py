@@ -23,13 +23,13 @@ em `.md` e `.html` versionado — `href`, `src` e `[texto](alvo)` — tem de apo
 um alvo que existe, e, quando mira um `.md` com âncora, para um título que gere
 aquela âncora. Ficam de fora protocolo, âncora solta e caminho absoluto
 (`/oauth/login` é rota, não arquivo). Os casos que motivaram: a cartilha linka
-`testes.md#de-onde-vem-o-94`, o README mostra cinco imagens e o mp4 do demo, e o
+`testes.md#de-onde-vem-o-102`, o README mostra cinco imagens e o mp4 do demo, e o
 `frontend` carrega `admin.js`/`mapa.js`/`public.js` com `?v=` — renomear qualquer um
 deixava o link morto sem CI reclamar.
 
 **Quem consome a contagem:** os quatro lugares acima são os que este script
 alcança. Existe um quinto, **fora do repositório** — o currículo em português e em
-inglês (`.docx`/`.pdf`/`.txt`), que também anuncia os 94 casos. Mudar o número é
+inglês (`.docx`/`.pdf`/`.txt`), que também anuncia os 102 casos. Mudar o número é
 editar cinco artefatos, não um, e o quinto só se confere a olho: nenhum CI olha
 para fora do repositório.
 """
@@ -290,7 +290,7 @@ def main():
     # 6) Links da documentação: todo link relativo em md/html — `href`, `src` e
     #    `[texto](alvo)` — tem de apontar para um alvo que existe e, quando mira um
     #    .md com âncora, para um título que gere aquela âncora. Os casos concretos:
-    #    a cartilha linka `testes.md#de-onde-vem-o-94`, o README mostra cinco imagens
+    #    a cartilha linka `testes.md#de-onde-vem-o-102`, o README mostra cinco imagens
     #    e o mp4 do demo, e o frontend carrega `admin.js`/`mapa.js`/`public.js` com
     #    `?v=` — renomear qualquer um deixava o link morto em silêncio.
     quebrados = []

@@ -131,6 +131,105 @@ def _oauth_redirect_base(handler):
 
 NIVEIS = ("comarca", "forum", "unidade", "setor")
 
+# Rótulo do nível no selo do perfil: singular e plural do vocabulário da tela.
+ROTULO_NIVEL = {
+    "comarca": ("comarca", "comarcas"),
+    "forum": ("fórum", "fóruns"),
+    "unidade": ("unidade", "unidades"),
+    "setor": ("setor", "setores"),
+}
+
+
+def rotulo_perfil(escopos, papel="Gestor"):
+    """Selo do perfil: papel + forma do escopo, com teto de largura conhecido.
+
+    Nome próprio só de comarca — o único nível cujo nome é curto (o maior do
+    seed tem 23 caracteres) e reconhecível. Fórum tem 35–52 caracteres de
+    honorífico e nó chega a 160: no selo de uma linha eles viram contagem.
+    A comarca mostrada é a primeira da lista e o resto vira "+N", então o pior
+    caso é `Gestor · Cachoeiro de Itapemirim +12` — 257 px em Arial 12/700,
+    medido. O tamanho do selo deixa de depender do dado.
+
+    O que sai do selo continua inteiro em `perfil_lista`, que o cliente usa no
+    `title` até três escopos; acima disso o `title` passa a dizer só quantos
+    são e aponta para Configurações, onde os nomes se leem em parágrafo com o
+    mesmo corte em três.
+    """
+    escopos = list(escopos or [])
+    if not escopos:
+        return papel
+    comarcas = [e for e in escopos if e.get("nivel") == "comarca"]
+    if comarcas:
+        resto = len(escopos) - 1
+        return f"{papel} · {comarcas[0]['nome']}" + (f" +{resto}" if resto else "")
+    niveis = {e.get("nivel") for e in escopos}
+    if len(niveis) == 1:
+        singular, plural = ROTULO_NIVEL.get(
+            escopos[0].get("nivel"), ("escopo", "escopos"))
+        return f"{papel} · {len(escopos)} {singular if len(escopos) == 1 else plural}"
+    return f"{papel} · {len(escopos)} escopos"
+
+
+def ancestrais_acesso(con, nivel, alvo_id):
+    """Ancestrais de um escopo concedido, do pai para cima.
+
+    A hierarquia é comarca > fórum > unidade > setor, com uma exceção: unidade
+    sem fórum (a estrutura central) pendura na comarca da própria unidade —
+    o mesmo `COALESCE(f.comarca_id, u.comarca_id)` que `_cadeia` usa.
+    """
+    out, atual = [], alvo_id
+    while True:
+        if nivel == "setor":
+            r = con.execute(
+                "SELECT unidade_id AS pai FROM setores WHERE id=?",
+                (atual,)).fetchone()
+            nivel, atual = "unidade", (r["pai"] if r else None)
+        elif nivel == "unidade":
+            r = con.execute(
+                "SELECT forum_id, comarca_id FROM unidades WHERE id=?",
+                (atual,)).fetchone()
+            if not r:
+                break
+            nivel, atual = (("forum", r["forum_id"]) if r["forum_id"] is not None
+                            else ("comarca", r["comarca_id"]))
+        elif nivel == "forum":
+            r = con.execute(
+                "SELECT comarca_id AS pai FROM foruns WHERE id=?",
+                (atual,)).fetchone()
+            nivel, atual = "comarca", (r["pai"] if r else None)
+        else:
+            break
+        if atual is None:
+            break
+        out.append((nivel, atual))
+    return out
+
+
+def escopos_efetivos(con, esc):
+    """Concessões que ainda dizem alguma coisa: sem as que um ancestral cobre.
+
+    O acesso é hierárquico — quem tem a comarca enxerga os fóruns, unidades e
+    setores abaixo dela. Quando a base guarda a linha do ancestral e também a
+    do descendente (pedido antigo, concessão manual, importação), as duas
+    apareciam lado a lado no selo e em Configurações, e o gestor lia
+    "Vitória (comarca) · Fórum Cível (forum)" tendo um escopo só. Nada some do
+    acesso: a linha redundante continua valendo na autorização, só deixa de
+    ser contada duas vezes.
+    """
+    concedidos = []
+    for a in esc or []:
+        nivel = str(a.get("nivel") or "")
+        if nivel in ROTULO_NIVEL:
+            concedidos.append((nivel, a.get("alvo_id")))
+    chaves = set(concedidos)
+    out = []
+    for nivel, alvo in concedidos:
+        if chaves & set(ancestrais_acesso(con, nivel, alvo)):
+            continue
+        out.append({"nivel": nivel, "alvo_id": alvo})
+    return out
+
+
 INTRANET_ONLY = os.environ.get("INTRANET_ONLY", "1") == "1"
 
 # Login local (usuário/senha) é porta de desenvolvimento e testes.
@@ -2077,24 +2176,41 @@ class Handler(BaseHTTPRequestHandler):
                 # quando o ambiente é somente leitura (demo público).
                 me["aprovacao_automatica"] = SIMULACAO_AUTO_APROVAR
                 rotulo = "Visitante · sem escopo"
+                perfil = {"papel": "Visitante", "escopos": []}
+                lista = ""
                 if row["admin"]:
                     rotulo = "Administrador · todos os locais"
+                    perfil = {"papel": "Administrador", "escopos": []}
                 elif isinstance(esc, list) and esc:
                     mapa = {"comarca": "comarcas", "forum": "foruns",
                             "unidade": "unidades", "setor": "setores"}
-                    nomes = []
-                    for a in esc:
-                        tabela = mapa.get(str(a.get("nivel") or ""))
+                    escopos, vistos = [], set()
+                    for a in escopos_efetivos(con, esc):
+                        nivel = str(a.get("nivel") or "")
+                        tabela = mapa.get(nivel)
                         if not tabela:
                             continue
                         t = con.execute(
                             "SELECT nome FROM %s WHERE id=?" % tabela,
                             (a.get("alvo_id"),)).fetchone()
-                        if t and t["nome"] not in nomes:
-                            nomes.append(t["nome"])
-                    if nomes:
-                        rotulo = "Gestor · " + ", ".join(nomes[:3])
+                        # O nome repete entre níveis (há "Secretaria" em fórum
+                        # e em unidade): o par é o que deduplica sem perder
+                        # escopo de outro nível com o mesmo rótulo.
+                        if t and (nivel, t["nome"]) not in vistos:
+                            vistos.add((nivel, t["nome"]))
+                            escopos.append({"nivel": nivel, "nome": t["nome"]})
+                    if escopos:
+                        rotulo = rotulo_perfil(escopos)
+                        perfil = {"papel": "Gestor", "escopos": escopos}
+                        lista = " · ".join(
+                            f"{e['nome']} ({e['nivel']})" for e in escopos)
+                me["perfil"] = perfil
                 me["perfil_rotulo"] = rotulo
+                # O selo do cabeçalho mostra no máximo uma comarca e uma
+                # contagem; a lista efetiva vai no `title` dele até três
+                # escopos e, acima disso, só a contagem com ponteiro para
+                # Configurações, onde a largura é de parágrafo.
+                me["perfil_lista"] = lista
                 return self._json(me)
             if u.path == "/api/pedidos":
                 uid = self._uid()

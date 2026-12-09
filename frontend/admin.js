@@ -130,6 +130,14 @@ document.querySelectorAll('.menu-item[data-view]').forEach(btn => {
   };
 });
 
+// O selo do perfil abre Configurações: no celular não existe `title`, e é ali
+// que a lista de escopos se lê. O item do menu já sabe trocar a view e marcar
+// o menu — o selo empresta o clique dele em vez de repetir a lógica.
+$('profile-badge').addEventListener('click', () => {
+  const item = document.querySelector('.menu-item[data-view="config"]');
+  if (item) item.click();
+});
+
 /* ---- formato (igual ao público) ---- */
 function fmtTipoContato(tipo) {
   const t = String(tipo || '').trim().toUpperCase();
@@ -1788,6 +1796,64 @@ if (avisoDemoX) {
     if (av) av.classList.add('hidden');
   };
 }
+// Configurações · linha Escopo. O selo do cabeçalho tem teto de uma linha; aqui
+// a lista cabe em largura de parágrafo, mas um gestor com muitos escopos enchia
+// o cartão de endereços. Até três, tudo à vista; do quarto em diante, o resto
+// abre num disclosure (`aria-expanded` + `hidden`), e nada some para quem usa
+// leitor de tela — o botão diz quantos estão escondidos.
+const ESCOPOS_VISIVEIS = 3;
+// O `refresh()` repinta o cartão a cada ação; sem esta flag, o disclosure
+// fecharia sozinho no meio da leitura. Vive só nesta carga de página.
+let escopoRestoAberto = false;
+
+function pintarEscopo(me) {
+  const alvo = $('conf-escopo');
+  alvo.textContent = '';
+  const escopos = (me.perfil && me.perfil.escopos) || [];
+  if (!escopos.length) {
+    alvo.textContent = me.escopo === 'all'
+      ? 'Todos os locais (administrador).'
+      : 'Sem escopo — a visão é só de consulta.';
+    return;
+  }
+  // DOM, não innerHTML: nome de unidade é dado e não passa por construtor de
+  // string — aqui não há superfície de injeção para o `test_render_seguro`
+  // vigiar. Os itens são `span` porque `.config-value` é flex-column.
+  const linha = (e) => {
+    const s = document.createElement('span');
+    s.className = 'config-escopo-item';
+    s.textContent = `${e.nome} (${e.nivel})`;
+    return s;
+  };
+  escopos.slice(0, ESCOPOS_VISIVEIS).forEach(e => alvo.appendChild(linha(e)));
+  if (escopos.length <= ESCOPOS_VISIVEIS) return;
+
+  const resto = document.createElement('div');
+  resto.id = 'conf-escopo-resto';
+  resto.className = 'config-escopo-resto';
+  resto.hidden = !escopoRestoAberto;
+  escopos.slice(ESCOPOS_VISIVEIS).forEach(e => resto.appendChild(linha(e)));
+  alvo.appendChild(resto);
+
+  const ocultos = escopos.length - ESCOPOS_VISIVEIS;
+  const rotulo = () => (resto.hidden
+    ? (ocultos === 1 ? 'Ver o escopo restante' : `Ver os ${ocultos} escopos restantes`)
+    : 'Mostrar menos');
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'config-ver-mais';
+  botao.setAttribute('aria-expanded', String(!resto.hidden));
+  botao.setAttribute('aria-controls', 'conf-escopo-resto');
+  botao.textContent = rotulo();
+  botao.addEventListener('click', () => {
+    resto.hidden = !resto.hidden;
+    escopoRestoAberto = !resto.hidden;
+    botao.setAttribute('aria-expanded', String(!resto.hidden));
+    botao.textContent = rotulo();
+  });
+  alvo.appendChild(botao);
+}
+
 async function refresh() {
   me = null;
   if (token) {
@@ -1860,16 +1926,43 @@ async function refresh() {
   const ehAdmin = dentro && (me.admin === 1 || me.escopo === 'all');
   const ehVisitante = dentro && !ehAdmin && !(me.escopo || []).length;
   const demoNota = me && me.demo ? ' · demonstração somente leitura' : '';
+  // "Locais liberados" conta escopos efetivos, não linhas de `acessos`: quem
+  // tem a comarca e um fórum dela por concessão antiga tem um escopo, e a
+  // linha de Configurações logo abaixo diz o mesmo número.
+  const liberados = (me && me.perfil && me.perfil.escopos) ? me.perfil.escopos.length : 0;
   $('estado-hint').textContent = !dentro
     ? 'Solicite acesso administrativo abaixo.'
     : (ehAdmin
       ? 'Logado como ' + me.usuario + ' (admin: todos os locais).' + demoNota
       : (ehVisitante
         ? 'Visitante — ' + me.usuario + ' (' + (me.email || 'sem e-mail') + '). Solicite acesso ou locais.' + demoNota
-        : 'Logado como ' + me.usuario + ` (locais liberados: ${me.escopo.length}).` + demoNota));
-  $('profile-badge').innerHTML = dentro
-    ? ICON_PESSOA + ' ' + esc(me.perfil_rotulo || me.usuario)
-    : '<i>●</i> Acesso administrativo';
+        : 'Logado como ' + me.usuario + ` (locais liberados: ${liberados}).` + demoNota));
+  // O selo é uma faixa de uma linha: nome próprio só de comarca, o resto em
+  // contagem (a regra mora em `rotulo_perfil`, no servidor, onde tem teste).
+  // O texto é um <span> porque é ele que ganha ellipsis — no contêiner flex o
+  // `text-overflow` não pega nó de texto solto.
+  const selo = $('profile-badge');
+  const rotuloSelo = dentro
+    ? (me.perfil_rotulo || me.usuario)
+    : 'Acesso administrativo';
+  // O selo é botão: no celular não existe `title`, e é por ele que se chega à
+  // lista de escopos em Configurações. Sem login não há ação — desabilitado,
+  // sem prometer uma.
+  selo.disabled = !dentro;
+  selo.innerHTML = dentro
+    ? ICON_PESSOA + '<span>' + esc(rotuloSelo) + '</span>'
+      + '<span class="so-leitor"> — abrir Configurações</span>'
+    : '<i>●</i><span>' + esc(rotuloSelo) + '</span>';
+  // O `title` carrega a lista inteira até três escopos — acima disso ela vira
+  // balão de várias linhas, que ninguém lê: o ponteiro passa a apontar para
+  // Configurações, onde a lista é a mesma do disclosure (mesmo corte em três).
+  // Não vai `aria-label`: o ellipsis é visual e o nome acessível já é o texto.
+  const quantosEscopos = liberados;
+  selo.title = !dentro
+    ? rotuloSelo
+    : (quantosEscopos > ESCOPOS_VISIVEIS
+      ? `${quantosEscopos} escopos — detalhes em Configurações`
+      : (me.perfil_lista ? 'Escopo: ' + me.perfil_lista : rotuloSelo));
   // A lista de pedidos é da administração (o GET /api/pedidos é admin-only).
   // Pedir para quem não é admin devolvia 403 a cada carga da página — e o
   // console do visitante enchia com um erro que não é erro. O badge e a view
@@ -1895,8 +1988,8 @@ async function refresh() {
   }
   if (dentro) {
     $('conf-logado').classList.remove('hidden');
-    $('conf-conta').textContent = `Usuário: ${me.usuario} · e-mail: ${me.email || '—'}` +
-      (me.escopo === 'all' ? ' · admin (todos os locais).' : ` · ${me.escopo.length} acesso(s).`);
+    $('conf-conta').textContent = `Usuário: ${me.usuario} · e-mail: ${me.email || '—'}`;
+    pintarEscopo(me);
   }
   else $('conf-logado').classList.add('hidden');
   $('conf-email').textContent = !me ? 'Entre para ver o estado'

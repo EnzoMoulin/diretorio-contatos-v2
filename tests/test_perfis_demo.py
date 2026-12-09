@@ -68,6 +68,73 @@ class TestPerfisDemo(unittest.TestCase):
         self.assertEqual([(a["nivel"], a["alvo_id"]) for a in acessos],
                          [("comarca", "M1")])
 
+        # O selo que o /api/me devolve sai de `rotulo_perfil`: nome próprio só
+        # de comarca, todo o resto em contagem — um fórum tem 52 caracteres de
+        # honorífico e um nó chega a 160, e o selo é uma faixa de uma linha.
+        # Este bloco mora aqui (e não num caso novo) porque a contagem de 102
+        # casos é declarada em cinco artefatos, um deles fora do repositório.
+        vitoria = [{"nivel": "comarca", "nome": "Vitória"}]
+        self.assertEqual(app.rotulo_perfil(vitoria), "Gestor · Vitória")
+        self.assertEqual(
+            app.rotulo_perfil(vitoria + [{"nivel": "setor", "nome": "Protocolo"}]),
+            "Gestor · Vitória +1")
+        self.assertEqual(
+            app.rotulo_perfil([{"nivel": "forum",
+                                "nome": "Fórum Desembargador Manoel Xavier "
+                                        "Paes Barreto Filho"}]),
+            "Gestor · 1 fórum")
+        self.assertEqual(
+            app.rotulo_perfil([{"nivel": "unidade", "nome": "Secretaria"},
+                               {"nivel": "unidade", "nome": "Protocolo"}]),
+            "Gestor · 2 unidades")
+        self.assertEqual(
+            app.rotulo_perfil([{"nivel": "forum", "nome": "Fórum Cível"},
+                               {"nivel": "unidade", "nome": "Protocolo"},
+                               {"nivel": "setor", "nome": "Atendimento"}]),
+            "Gestor · 3 escopos")
+        # Pior caso: a comarca mais longa do seed (23 caracteres) mais o
+        # sufixo de contagem — o teto de largura do selo é uma constante.
+        pior = "Gestor · Cachoeiro de Itapemirim +12"
+        self.assertEqual(
+            app.rotulo_perfil(
+                [{"nivel": "comarca", "nome": "Cachoeiro de Itapemirim"}]
+                + [{"nivel": "setor", "nome": "S%d" % i} for i in range(12)]),
+            pior)
+        self.assertLessEqual(len(pior), 37)
+
+        # A concessão é hierárquica: a comarca cobre o que está abaixo dela, e
+        # o fórum cobre unidade e setor. Uma linha redundante em `acessos`
+        # (concessão antiga, ajuste manual) não pode virar escopo extra no
+        # selo: o gestor lia "Vitória (comarca) · Fórum Cível (forum)" tendo
+        # um escopo só. A linha continua valendo na autorização.
+        self.con.execute(
+            "INSERT INTO setores (id, unidade_id, nome) VALUES ('S1','U1','Protocolo')")
+        self.con.executemany(
+            "INSERT INTO acessos (usuario_id, nivel, alvo_id) VALUES (?,?,?)",
+            [(gid, "forum", "F1"), (gid, "unidade", "U1"), (gid, "setor", "S1")])
+        self.con.commit()
+        brutos = [dict(r) for r in self._linhas(
+            "SELECT nivel, alvo_id FROM acessos WHERE usuario_id=?", (gid,))]
+        self.assertEqual(len(brutos), 4)
+        self.assertEqual(app.escopos_efetivos(self.con, brutos),
+                         [{"nivel": "comarca", "alvo_id": "M1"}])
+        # Sem a comarca sobra o fórum: a regra é de cobertura, não "comarca
+        # ganha sempre" — e o fórum cobre a unidade e o setor abaixo dele.
+        self.con.execute(
+            "DELETE FROM acessos WHERE usuario_id=? AND nivel='comarca'", (gid,))
+        self.con.commit()
+        brutos = [dict(r) for r in self._linhas(
+            "SELECT nivel, alvo_id FROM acessos WHERE usuario_id=?", (gid,))]
+        self.assertEqual(app.escopos_efetivos(self.con, brutos),
+                         [{"nivel": "forum", "alvo_id": "F1"}])
+        # Devolve o banco ao estado que o resto do teste espera.
+        self.con.execute("DELETE FROM acessos WHERE usuario_id=?", (gid,))
+        self.con.execute(
+            "INSERT INTO acessos (usuario_id, nivel, alvo_id) VALUES (?, 'comarca', 'M1')",
+            (gid,))
+        self.con.execute("DELETE FROM setores WHERE id='S1'")
+        self.con.commit()
+
         pedidos = self._linhas(
             "SELECT nivel, alvo_id, status FROM pedidos ORDER BY id")
         self.assertEqual(len(pedidos), 2)
