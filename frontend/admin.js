@@ -1867,9 +1867,23 @@ async function refresh() {
       : (ehVisitante
         ? 'Visitante — ' + me.usuario + ' (' + (me.email || 'sem e-mail') + '). Solicite acesso ou locais.' + demoNota
         : 'Logado como ' + me.usuario + ` (locais liberados: ${me.escopo.length}).` + demoNota));
-  $('profile-badge').innerHTML = dentro
-    ? ICON_PESSOA + ' ' + esc(me.perfil_rotulo || me.usuario)
-    : '<i>●</i> Acesso administrativo';
+  // O selo é uma faixa de uma linha: nome próprio só de comarca, o resto em
+  // contagem (a regra mora em `rotulo_perfil`, no servidor, onde tem teste).
+  // O texto é um <span> porque é ele que ganha ellipsis — no contêiner flex o
+  // `text-overflow` não pega nó de texto solto.
+  const selo = $('profile-badge');
+  const rotuloSelo = dentro
+    ? (me.perfil_rotulo || me.usuario)
+    : 'Acesso administrativo';
+  selo.innerHTML = dentro
+    ? ICON_PESSOA + '<span>' + esc(rotuloSelo) + '</span>'
+    : '<i>●</i><span>' + esc(rotuloSelo) + '</span>';
+  // O `title` é o único lugar do cabeçalho com a lista inteira; a tela de
+  // Configurações repete o mesmo conteúdo em largura de parágrafo. Não vai
+  // `aria-label`: o ellipsis é visual e o nome acessível já é o texto completo.
+  selo.title = dentro && me.perfil_lista
+    ? 'Escopo: ' + me.perfil_lista
+    : rotuloSelo;
   // A lista de pedidos é da administração (o GET /api/pedidos é admin-only).
   // Pedir para quem não é admin devolvia 403 a cada carga da página — e o
   // console do visitante enchia com um erro que não é erro. O badge e a view
@@ -1895,8 +1909,14 @@ async function refresh() {
   }
   if (dentro) {
     $('conf-logado').classList.remove('hidden');
-    $('conf-conta').textContent = `Usuário: ${me.usuario} · e-mail: ${me.email || '—'}` +
-      (me.escopo === 'all' ? ' · admin (todos os locais).' : ` · ${me.escopo.length} acesso(s).`);
+    $('conf-conta').textContent = `Usuário: ${me.usuario} · e-mail: ${me.email || '—'}`;
+    // O selo do cabeçalho tem teto de uma linha; aqui a lista aparece inteira,
+    // um escopo por linha, que é onde o nome de fórum/unidade cabe sem corte.
+    const escopos = (me.perfil && me.perfil.escopos) || [];
+    $('conf-escopo').textContent = escopos.length
+      ? escopos.map(e => `${e.nome} (${e.nivel})`).join('\n')
+      : (me.escopo === 'all' ? 'Todos os locais (administrador).'
+        : 'Sem escopo — a visão é só de consulta.');
   }
   else $('conf-logado').classList.add('hidden');
   $('conf-email').textContent = !me ? 'Entre para ver o estado'
