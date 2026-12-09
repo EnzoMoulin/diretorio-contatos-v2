@@ -583,6 +583,35 @@ class TestUsuarios(unittest.TestCase):
             self.assertEqual(st, 200)
             st, _ = api("GET", "/api/me", token=tok_rev)
             self.assertEqual(st, 403)
+
+            # A própria conta edita nome e usuário; o login local passa a usar
+            # o novo nome e a colisão com outra conta é recusada.
+            st, sess = api("POST", "/api/login",
+                           {"usuario": "tmp-rev", "senha": "segredo1"})
+            self.assertEqual(st, 200)
+            tok2 = sess["token"]
+            st, conta = api("POST", "/api/me/conta",
+                            {"nome": "  Rev  Teste ", "usuario": "tmp-rev-2"},
+                            token=tok2)
+            self.assertEqual(st, 200, conta)
+            self.assertEqual(conta["nome"], "Rev Teste")
+            self.assertEqual(conta["usuario"], "tmp-rev-2")
+            st, eu = api("GET", "/api/me", token=tok2)
+            self.assertEqual((eu["usuario"], eu["nome"]),
+                             ("tmp-rev-2", "Rev Teste"))
+            st, _ = api("POST", "/api/login",
+                        {"usuario": "tmp-rev", "senha": "segredo1"})
+            self.assertEqual(st, 401)
+            st, _ = api("POST", "/api/login",
+                        {"usuario": "tmp-rev-2", "senha": "segredo1"})
+            self.assertEqual(st, 200)
+            st, _ = api("POST", "/api/me/conta",
+                        {"nome": "Rev Teste", "usuario": "admin"}, token=tok2)
+            self.assertEqual(st, 409)
+            st, _ = api("POST", "/api/me/conta",
+                        {"nome": "Rev Teste", "usuario": "com espaço"},
+                        token=tok2)
+            self.assertEqual(st, 400)
         finally:
             con = sqlite3.connect(DB)
             con.execute(

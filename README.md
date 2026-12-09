@@ -235,8 +235,9 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   unidade > setor sob a Sede, para quem já tem cadastro); **Sair do acesso administrativo**
   volta à consulta, continua no interno e invalida a sessão no servidor.
   No demo público, **Solicitar locais** abre o formulário completo para o avaliador
-  percorrer a árvore, com a linha **Pedindo como** no lugar dos campos de identidade;
-  só o botão de envio fica desligado, com aviso. O badge do
+  percorrer a árvore, com o motivo logo abaixo dos locais escolhidos e a
+  identidade da conta na barra lateral; só o botão de envio fica desligado,
+  com aviso. O badge do
   acesso é **Acesso administrativo** (não “Consulta pública”), e o aviso de
   demonstração pode ser fechado no **×** sem perder a sessão.
   Primeiro login entra como visitante; sem nome salvo, o cadastro o pede antes de
@@ -250,10 +251,10 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   Admin aprova e a cobertura amplia. Servidor barra tudo fora do escopo (403).
 - **Solicitação de acesso**: um só formulário, de locais (árvore com a lista
   completa das comarcas, filtro por nome e fórum > unidade > setor dentro de cada
-  uma); a linha **Pedindo como** traz nome, e-mail e usuário
-  da conta — a identidade não se digita mais, e sem nome salvo o envio responde
-  400 até o cadastro ser completado. Motivo opcional → um pedido por local →
-  aprovação pelo administrador (no demo
+  uma), com o **Motivo** logo abaixo dos locais escolhidos. A identidade vem da
+  conta (nome, e-mail e usuário na barra lateral) — não se digita mais, e sem
+  nome salvo o envio responde 400 até o cadastro ser completado. Um pedido por
+  local → aprovação pelo administrador (no demo
   público é manual, porque o ambiente é somente leitura) ou automática, quando
   o servidor roda com `SIMULACAO_AUTO_APROVAR=1`; o acesso libera na conta
   Google do solicitante. Servidor barra duplicata, excesso de pendentes e tudo
@@ -284,7 +285,9 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   no `title`; a ação de marcar uma como lida fica em cada item e o estado vazio
   explica o que aparece ali. A aba só aparece após o login.
 - **Configurações**: tema claro/escuro para todo mundo (externo e interno,
-  com ou sem login); logado ganha dados da conta (sem senha: identidade Google)
+  com ou sem login); logado ganha **Sua conta**, que edita nome completo e nome
+  de usuário e mostra o perfil de acesso, o e-mail da conta e o escopo (sem senha:
+  identidade Google ou login local)
 - **E-mails clicáveis**: toda coluna de e-mail abre o app de e-mail (mailto)
 - **Imprimir / Salvar PDF**: botão aparece após selecionar uma comarca e
   imprime todos os contatos do nível atual (comarca, fórum, unidade ou setor);
@@ -456,6 +459,8 @@ com salt; hashes sha256 legados são convertidos no primeiro login.
 | GET | `/api/contatos?q=&setor_id=&unidade_id=&forum_id=&comarca_id=` | não | lista/busca com escopo |
 | GET | `/api/contatos/<id>` | `X-Admin-Token` | um contato, com o caminho até a comarca (só no seu escopo) |
 | GET | `/api/me` | `X-Admin-Token` | usuário + flag admin + escopo + selo do perfil (`perfil_rotulo`, curto) e lista completa dos escopos (`perfil_lista`; o `title` do selo usa até três e, acima disso, aponta para Configurações) |
+| POST | `/api/me/conta` | `X-Admin-Token` | edita o próprio nome completo e nome de usuário (3–40, letras sem acento, números, `.`, `-` ou `_`; único) |
+| POST | `/api/me/nome` | `X-Admin-Token` | grava o nome no primeiro acesso (2–120 caracteres, espaços normalizados) |
 | GET | `/api/historico` | `X-Admin-Token` (admin) | últimas 50 alterações, com o autor de cada uma |
 | GET | `/api/historico/mensal` | `X-Admin-Token` (admin) | série de 12 meses (meses vazios com zero) e totais por ação — alimenta o gráfico do Registro |
 | GET | `/oauth/login` | não | inicia login com Google |
