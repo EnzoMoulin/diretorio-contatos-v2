@@ -217,8 +217,9 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   Botões na base da sidebar: **Acesso administrativo** (login com Google, sem
   senha; com acesso aprovado, eleva e libera
   gestão por escopo + Solicitações + Registro), **Solicitar acesso** (primeiro
-  acesso, só identidade) e **Solicitar locais** (árvore comarca > fórum >
-  unidade > setor, para quem já tem cadastro); **Sair do acesso administrativo**
+  acesso, só identidade) e **Solicitar locais** (árvore com a lista completa
+  das 69 comarcas, com filtro por nome, e fórum > unidade > setor dentro de
+  cada uma, para quem já tem cadastro); **Sair do acesso administrativo**
   volta à consulta, continua no interno e invalida a sessão no servidor.
   No demo público, **Solicitar locais** abre o formulário completo para o avaliador
   percorrer a árvore; só o botão de envio fica desligado, com aviso. O badge do
@@ -233,7 +234,8 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   = tudo abaixo; fórum inteiro = unidades e setores; unidade inteira = setores; setor = só ele).
   Admin aprova e a cobertura amplia. Servidor barra tudo fora do escopo (403).
 - **Solicitação de acesso**: página em dois modos — primeiro acesso (só
-  identidade) e locais (árvore comarca > fórum > unidade > setor); nome e motivo
+  identidade) e locais (árvore com a lista completa das comarcas, filtro por nome
+  e fórum > unidade > setor dentro de cada uma); nome e motivo
   opcional → um pedido por local → aprovação pelo administrador (no demo
   público é manual, porque o ambiente é somente leitura) ou automática, quando
   o servidor roda com `SIMULACAO_AUTO_APROVAR=1`; o acesso libera na conta
