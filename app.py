@@ -49,6 +49,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import sqlite3
 import threading
@@ -430,7 +431,8 @@ CREATE TABLE IF NOT EXISTS usuarios (
     senha_sha256 TEXT NOT NULL, aprovado INTEGER NOT NULL DEFAULT 1,
     admin INTEGER NOT NULL DEFAULT 0,
     email TEXT NOT NULL DEFAULT '',
-    demo INTEGER NOT NULL DEFAULT 0);  -- sessão de demonstração (leitura)
+    demo INTEGER NOT NULL DEFAULT 0,
+    nome TEXT NOT NULL DEFAULT '');  -- nome completo, colhido no cadastro
 CREATE TABLE IF NOT EXISTS notificacoes (
     id INTEGER PRIMARY KEY AUTOINCREMENT, usuario_id INTEGER NOT NULL,
     tipo TEXT NOT NULL DEFAULT 'info', texto TEXT NOT NULL DEFAULT '',
@@ -1273,24 +1275,31 @@ def _seed_demonstracao(con):
     un_id = un["id"] if un else None
     un_nome = un["nome"] if un else "unidade"
 
-    def garantir(usuario, admin, email):
+    def garantir(usuario, admin, email, nome):
         row = con.execute(
             "SELECT id, demo FROM usuarios WHERE usuario=?", (usuario,)).fetchone()
         if row and not row["demo"]:
             return None  # nome ocupado por conta real: não sequestra
         if row:
+            # O nome só entra se ainda estiver vazio: conta demo que já tem
+            # nome não é reescrita a cada boot.
             con.execute(
-                "UPDATE usuarios SET admin=?, email=?, aprovado=1, ativo=1, demo=1"
-                " WHERE id=?", (admin, email, row["id"]))
+                "UPDATE usuarios SET admin=?, email=?, aprovado=1, ativo=1,"
+                " demo=1, nome=CASE WHEN nome='' THEN ? ELSE nome END"
+                " WHERE id=?", (admin, email, nome, row["id"]))
             return row["id"]
         con.execute(
             "INSERT INTO usuarios (usuario, senha_sha256, aprovado, admin, email,"
-            " ativo, demo) VALUES (?, '', 1, ?, ?, 1, 1)",
-            (usuario, admin, email))
+            " ativo, demo, nome) VALUES (?, '', 1, ?, ?, 1, 1, ?)",
+            (usuario, admin, email, nome))
         return con.execute("SELECT last_insert_rowid()").fetchone()[0]
 
-    admin_id = garantir("demo-admin", 1, "demo-admin@" + DOMINIO_INSTITUCIONAL)
-    gestor_id = garantir("demo-gestor", 0, "demo-gestor@" + DOMINIO_INSTITUCIONAL)
+    admin_id = garantir("demo-admin", 1,
+                        "demo-admin@" + DOMINIO_INSTITUCIONAL,
+                        "Administrador (demonstração)")
+    gestor_id = garantir("demo-gestor", 0,
+                         "demo-gestor@" + DOMINIO_INSTITUCIONAL,
+                         "Gestor (demonstração)")
     if gestor_id and com_id:
         con.execute(
             "INSERT OR IGNORE INTO acessos (usuario_id, nivel, alvo_id)"
@@ -1370,6 +1379,7 @@ def init_db():
         ("usuarios", "ultimo_login", "ALTER TABLE usuarios ADD COLUMN ultimo_login TEXT NOT NULL DEFAULT ''"),
         ("usuarios", "ativo", "ALTER TABLE usuarios ADD COLUMN ativo INTEGER NOT NULL DEFAULT 1"),
         ("usuarios", "demo", "ALTER TABLE usuarios ADD COLUMN demo INTEGER NOT NULL DEFAULT 0"),
+        ("usuarios", "nome", "ALTER TABLE usuarios ADD COLUMN nome TEXT NOT NULL DEFAULT ''"),
         ("pedidos", "usuario_id", "ALTER TABLE pedidos ADD COLUMN usuario_id INTEGER"),
         ("historico", "usuario_id", "ALTER TABLE historico ADD COLUMN usuario_id INTEGER REFERENCES usuarios(id)"),
         ("historico", "autor_nome", "ALTER TABLE historico ADD COLUMN autor_nome TEXT NOT NULL DEFAULT ''"),
@@ -1436,6 +1446,11 @@ def init_db():
         # Banco acabou de nascer: o gráfico mensal ganha a trilha de demonstração
         # em vez de abrir zerado (no demo público o banco renasce a cada boot).
         _historico_demonstracao(con)
+    if LOCAL_LOGIN:
+        # A conta de teste nasceu antes da coluna `nome`: sem este backfill o
+        # cadastro abriria no meio do teste manual e a suíte ficaria sem nome.
+        con.execute("UPDATE usuarios SET nome='Administrador'"
+                    " WHERE usuario='admin' AND nome=''")
     _seed_demonstracao(con)
     init_fts(con)
     con.commit()
@@ -1448,7 +1463,7 @@ def eh_admin(con, uid):
     return bool(linha and linha[0])
 
 
-def usuario_google(con, email):
+def usuario_google(con, email, nome=""):
     """Resolve (ou cria) a conta a que a sessão Google corresponde.
 
     Devolve `(linha, motivo)`. Conta nova nasce visitante (só consulta); admin
@@ -1456,7 +1471,12 @@ def usuario_google(con, email):
     desativada (`ativo=0`) ou não aprovada não ganha sessão, tenha ela cadastro
     ou não — a checagem mora aqui para o callback não depender de o e-mail ser
     inédito.
+
+    O nome completo vem do `userinfo` do Google e é gravado no cadastro: é o
+    que o administrador lê nas solicitações. Nunca sobrescreve um nome já
+    salvo — quem corrigiu o próprio nome na tela de cadastro manda.
     """
+    nome = " ".join(str(nome or "").split())[:120]
     linha = con.execute(
         "SELECT * FROM usuarios WHERE lower(email)=?", (email,)).fetchone()
     if linha:
@@ -1464,6 +1484,11 @@ def usuario_google(con, email):
             return None, "pendente"
         if not linha["ativo"]:
             return None, "desativado"
+        if nome and not (linha["nome"] or "").strip():
+            con.execute("UPDATE usuarios SET nome=? WHERE id=?",
+                        (nome, linha["id"]))
+            linha = con.execute(
+                "SELECT * FROM usuarios WHERE id=?", (linha["id"],)).fetchone()
         if email in ADMIN_EMAILS and not linha["admin"]:
             # Allowlist manda: quem já tinha conta sobe para admin.
             con.execute("UPDATE usuarios SET admin=1 WHERE id=?", (linha["id"],))
@@ -1477,10 +1502,10 @@ def usuario_google(con, email):
         i += 1
         nm = f"{base}{i}"
     con.execute(
-        "INSERT INTO usuarios (usuario, senha_sha256, aprovado, admin, email)"
-        " VALUES (?,?,?,?,?)",
+        "INSERT INTO usuarios (usuario, senha_sha256, aprovado, admin, email,"
+        " nome) VALUES (?,?,?,?,?,?)",
         (nm, gerar_hash("google-oauth:" + secrets.token_hex(16)), 1,
-         1 if email in ADMIN_EMAILS else 0, email))
+         1 if email in ADMIN_EMAILS else 0, email, nome))
     return con.execute(
         "SELECT * FROM usuarios WHERE usuario=?", (nm,)).fetchone(), None
 
@@ -1806,7 +1831,7 @@ class Handler(BaseHTTPRequestHandler):
                                    "Use uma conta Google com e-mail verificado.")
             con = get_db()
             try:
-                row, motivo = usuario_google(con, email)
+                row, motivo = usuario_google(con, email, ui.get("name"))
                 con.commit()
                 if motivo == "desativado":
                     con.close()
@@ -2171,11 +2196,16 @@ class Handler(BaseHTTPRequestHandler):
                 if not uid:
                     return self._json({"erro": "não autenticado"}, 403)
                 row = con.execute(
-                    "SELECT id, usuario, email, admin, ativo, demo FROM usuarios WHERE id=?",
-                    (uid,)).fetchone()
+                    "SELECT id, usuario, email, admin, ativo, demo, nome"
+                    " FROM usuarios WHERE id=?", (uid,)).fetchone()
                 if not row or not row["ativo"]:
                     return self._json({"erro": "não autenticado"}, 403)
                 me = dict(row)
+                # O cadastro é onde o nome entra; a tela de pedido não pergunta
+                # mais identidade. Conta sem nome é levada a completar o
+                # cadastro antes de qualquer outra tela.
+                me["nome"] = str(row["nome"] or "").strip()
+                me["precisa_nome"] = not me["nome"]
                 esc = self._escopo(con, uid)
                 me["escopo"] = "all" if esc == "all" else (esc or [])
                 me["email_ok"] = bool(os.environ.get("EMAIL_API_KEY", "").strip()
@@ -2280,6 +2310,9 @@ class Handler(BaseHTTPRequestHandler):
             perfil = (q.get("perfil") or ["admin"])[0].strip().lower()
             contas = {"admin": ("demo-admin", 1), "gestor": ("demo-gestor", 0),
                       "visitante": ("demo-visitante", 0)}
+            rotulos = {"admin": "Administrador (demonstração)",
+                       "gestor": "Gestor (demonstração)",
+                       "visitante": "Visitante (demonstração)"}
             if perfil not in contas:
                 return self._json({"erro": "perfil inválido"}, 400)
             usuario, conta_admin = contas[perfil]
@@ -2302,6 +2335,11 @@ class Handler(BaseHTTPRequestHandler):
                 con.execute(
                     "UPDATE usuarios SET admin=?, aprovado=1, ativo=1 WHERE id=?",
                     (conta_admin, row["id"]))
+            if not (row["nome"] or "").strip():
+                # A conta demo nasce com nome: o cadastro não pode abrir no
+                # meio da demonstração (a tela de nome é escrita).
+                con.execute("UPDATE usuarios SET nome=? WHERE id=?",
+                            (rotulos[perfil], row["id"]))
             if perfil == "gestor":
                 com = con.execute(
                     "SELECT id FROM comarcas WHERE nome='Vitória' LIMIT 1").fetchone()
@@ -2341,6 +2379,70 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"token": tok})
             con.close()
             return self._json({"erro": "credenciais inválidas ou acesso não aprovado"}, 401)
+        if u.path == "/api/me/nome":
+            # Identidade do cadastro não é dado do diretório: salva antes do
+            # bloqueio de escrita, para conta recém-criada não ficar presa na
+            # tela de cadastro. O nome nunca vem do corpo de outro endpoint.
+            uid = self._uid()
+            if not uid:
+                return self._json({"erro": "não autenticado"}, 403)
+            data = self._body()
+            nome = " ".join(str(data.get("nome") or "").split())
+            if len(nome) < 2:
+                return self._json({"erro": "informe seu nome completo"}, 400)
+            if len(nome) > 120:
+                return self._json(
+                    {"erro": "nome longo demais (máximo 120 caracteres)"}, 400)
+            con = get_db()
+            try:
+                dono = con.execute(
+                    "SELECT ativo FROM usuarios WHERE id=?", (uid,)).fetchone()
+                if not dono or not dono["ativo"]:
+                    return self._json({"erro": "não autenticado"}, 403)
+                con.execute("UPDATE usuarios SET nome=? WHERE id=?", (nome, uid))
+                con.commit()
+            finally:
+                con.close()
+            return self._json({"ok": True, "nome": nome})
+        if u.path == "/api/me/conta":
+            # Identidade da conta não é dado do diretório: mesma exceção do
+            # cadastro, antes do bloqueio do demo. Só a própria conta muda.
+            uid = self._uid()
+            if not uid:
+                return self._json({"erro": "não autenticado"}, 403)
+            data = self._body()
+            con = get_db()
+            try:
+                dono = con.execute(
+                    "SELECT usuario, nome, ativo FROM usuarios WHERE id=?",
+                    (uid,)).fetchone()
+                if not dono or not dono["ativo"]:
+                    return self._json({"erro": "não autenticado"}, 403)
+                nome = " ".join(str(data.get("nome", dono["nome"]) or "").split())
+                usuario = str(
+                    data.get("usuario", dono["usuario"]) or "").strip().lower()
+                if len(nome) < 2:
+                    return self._json({"erro": "informe seu nome completo"}, 400)
+                if len(nome) > 120:
+                    return self._json(
+                        {"erro": "nome longo demais (máximo 120 caracteres)"}, 400)
+                if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{2,39}", usuario):
+                    return self._json(
+                        {"erro": "nome de usuário inválido: use 3 a 40 caracteres,"
+                                 " letras sem acento, números, ponto, hífen ou _"}, 400)
+                if usuario != dono["usuario"]:
+                    tomado = con.execute(
+                        "SELECT 1 FROM usuarios WHERE lower(usuario)=? AND id<>?",
+                        (usuario, uid)).fetchone()
+                    if tomado:
+                        return self._json(
+                            {"erro": "esse nome de usuário já está em uso"}, 409)
+                con.execute("UPDATE usuarios SET nome=?, usuario=? WHERE id=?",
+                            (nome, usuario, uid))
+                con.commit()
+            finally:
+                con.close()
+            return self._json({"ok": True, "nome": nome, "usuario": usuario})
         if self._bloqueio_demo():
             return self._json(
                 {"erro": "modo demonstração: somente leitura"}, 403)
@@ -2352,7 +2454,7 @@ class Handler(BaseHTTPRequestHandler):
             con = get_db()
             try:
                 sess_user = con.execute(
-                    "SELECT usuario, email, admin FROM usuarios WHERE id=?",
+                    "SELECT usuario, email, admin, nome FROM usuarios WHERE id=?",
                     (uid_post,)).fetchone()
             except Exception:
                 sess_user = None
@@ -2360,8 +2462,13 @@ class Handler(BaseHTTPRequestHandler):
                 con.close()
                 return self._json({"erro": "Sessão inválida. Entre de novo."}, 401)
             data["email"] = sess_user["email"]
-            if not data.get("nome"):
-                return self._json({"erro": "nome é obrigatório"}, 400)
+            # O nome vem do cadastro, nunca do corpo: é o mesmo princípio do
+            # e-mail e do usuário — identidade da sessão, não campo de pedido.
+            nome = " ".join(str(sess_user["nome"] or "").split())
+            if not nome:
+                return self._json(
+                    {"erro": "complete seu cadastro com o nome completo "
+                             "antes de pedir acesso"}, 400)
             email = (data.get("email") or "").strip().lower()
             if "@" not in email or "." not in email.split("@")[-1]:
                 return self._json({"erro": "informe um e-mail válido"}, 400)
@@ -2450,7 +2557,7 @@ class Handler(BaseHTTPRequestHandler):
                 cur = con.execute(
                     "INSERT INTO pedidos (nome, email, usuario_desejado, motivo,"
                     " comarca_id, nivel, alvo_id, usuario_id) VALUES (?,?,?,?,?,?,?,?)",
-                    (data.get("nome"), data.get("email", ""),
+                    (nome, email,
                      usuario, data.get("motivo", ""),
                      com_id, nivel, alvo, uid_post))
                 novos_ids.append(cur.lastrowid)
@@ -2476,11 +2583,11 @@ class Handler(BaseHTTPRequestHandler):
                 detalhe = f" {len(itens)} locais"
             for aid in admin_ids(con):
                 notify(con, aid, "solicitacao",
-                       f"Nova solicitação de {data.get('nome')} ({usuario}):{detalhe}" +
+                       f"Nova solicitação de {nome} ({usuario}):{detalhe}" +
                        (" (liberada automaticamente para avaliação)" if auto else ""))
             if auto:
                 _send_email(email, "Acesso liberado — Diretório de Contatos",
-                            f"Olá {data.get('nome')},\n\nSeu acesso foi liberado "
+                            f"Olá {nome},\n\nSeu acesso foi liberado "
                             f"automaticamente (ambiente de avaliação).\n"
                             f"Entre com sua conta Google: {APP_BASE_URL}/admin")
             else:
@@ -2494,10 +2601,10 @@ class Handler(BaseHTTPRequestHandler):
                         chefes.append(e)
                 if chefes:
                     _send_email(chefes, "Nova solicitação de acesso — Diretório de Contatos",
-                                f"Nova solicitação de {data.get('nome')} ({usuario}):{detalhe}\n\n"
+                                f"Nova solicitação de {nome} ({usuario}):{detalhe}\n\n"
                                 f"Analise em Solicitações de Acesso: {APP_BASE_URL}/admin")
             log(con, "pedido", None,
-                f"solicitação de acesso: {data.get('nome')} ({usuario})" +
+                f"solicitação de acesso: {nome} ({usuario})" +
                 (" (aprovada automaticamente para avaliação)" if auto else ""),
                 uid_post)
             con.commit()

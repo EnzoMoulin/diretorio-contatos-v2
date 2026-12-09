@@ -129,7 +129,7 @@ async function main() {
 import sqlite3, sys
 con = sqlite3.connect('contatos.db')
 con.execute("UPDATE contatos SET vigente_desde=''")
-con.execute("INSERT INTO usuarios (usuario, senha_sha256, aprovado, admin, email) VALUES ('parcial', ?, 1, 0, 'parcial@exemplo.jus.br')", (sys.argv[1],))
+con.execute("INSERT INTO usuarios (usuario, senha_sha256, aprovado, admin, email, nome) VALUES ('parcial', ?, 1, 0, 'parcial@exemplo.jus.br', 'Gestor Parcial')", (sys.argv[1],))
 uid = con.execute("SELECT id FROM usuarios WHERE usuario='parcial'").fetchone()[0]
 for nivel, alvo in (('comarca', 'M1'), ('comarca', 'M2')):
     con.execute("INSERT INTO acessos (usuario_id, nivel, alvo_id) VALUES (?,?,?)", (uid, nivel, alvo))

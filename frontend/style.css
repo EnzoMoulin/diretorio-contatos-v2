@@ -171,6 +171,9 @@ body[data-theme="dark"] .fa-loc-body .fa-loc-tag{background:#064e3b;border-color
 @media(max-width:700px){.fa-loc--sub{padding-left:26px}.fa-loc--sub2{padding-left:44px}.fa-loc--sub3{padding-left:60px}}
 .fa-acoes{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
 .fa-demo-nota{margin:0 0 12px;padding:9px 12px;border:1px solid #fcd34d;background:#fffbeb;border-radius:8px;font-size:12.5px;line-height:1.45;color:#92400e}
+/* O aviso do demo fica logo abaixo da árvore de locais, e o #p-status vazio
+   colapsa (display:none): sem este respiro ele encosta na caixa da árvore. */
+.fa-body > .fa-demo-nota{margin-top:12px}
 .fa-btn{padding:11px 22px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer;font-size:14px}
 .fa-btn:hover{background:#1d4ed8}
 .fa-btn:disabled{background:#94a3b8;cursor:not-allowed;opacity:.8}
@@ -566,7 +569,7 @@ body.nav-open .sidebar{transform:translateX(0);visibility:visible;transition:tra
 .config-preview-box{flex:1 1 0;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;border:1px solid #e2e8f0;background:#f8fafc;font-size:12px;font-weight:600;color:#334155}
 .config-preview-box.config-preview-dark{background:#0f172a;border-color:#1e293b;color:#e2e8f0}
 .config-preview-dot{flex:0 0 14px;width:14px;height:14px;border-radius:50%;display:inline-block}
-.config-hint{margin-top:10px;font-size:11px;color:#94a3b8;line-height:1.4}
+.config-hint{margin-top:10px;font-size:11px;color:#64748b;line-height:1.4}
 .config-kv{display:flex;flex-direction:column}
 .config-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #f1f5f9}
 /* Escopo com vários nomes longos não cabe ao lado do rótulo: empilha, e a
@@ -593,6 +596,32 @@ body[data-theme="dark"] .config-ver-mais:focus-visible{outline-color:#93c5fd}
 .slider:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .switch input:checked + .slider{background:#2563eb}
 .switch input:checked + .slider:before{transform:translateX(22px)}
+/* Sua conta: nome e usuário são editáveis; perfil, e-mail e escopo são leitura.
+   O cartão ocupa a linha inteira porque carrega formulário e lista de escopo. */
+.config-card--conta{grid-column:1/-1}
+.config-conta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:26px;align-items:stretch}
+.config-form{display:flex;flex-direction:column;gap:12px;margin:0;min-height:100%}
+.config-campo{display:flex;flex-direction:column;gap:5px;min-width:0}
+.config-campo label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64748b}
+.config-campo input{padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;font-size:13.5px;color:#0f172a;background:#fff;min-width:0}
+.config-campo input:focus-visible{outline:2px solid #2563eb;outline-offset:1px;border-color:#2563eb}
+.config-campo-dica{margin:0;font-size:11.5px;color:#64748b;line-height:1.45}
+.config-acoes{display:flex;justify-content:flex-end;margin-top:auto;padding-top:2px}
+.config-acoes .btn-primary{padding:9px 16px;font-size:13px}
+#conf-status{margin:0;min-height:0}
+#conf-status[data-erro="1"]{color:#b91c1c}
+.config-conta-info{min-width:0;padding:2px 16px 10px;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc}
+@media(max-width:760px){
+  .config-conta{grid-template-columns:1fr;gap:18px}
+  .config-conta .config-row{flex-direction:column;align-items:flex-start;gap:3px}
+  .config-conta .config-value{text-align:left;overflow-wrap:anywhere}
+  .config-acoes .btn-primary{width:100%}
+}
+body[data-theme="dark"] .config-conta-info{background:#0b1220;border-color:#1e293b}
+body[data-theme="dark"] .config-campo-dica,body[data-theme="dark"] .config-hint{color:#94a3b8}
+body[data-theme="dark"] .config-campo input{background:#0f172a;border-color:#334155;color:#e2e8f0}
+body[data-theme="dark"] .config-campo input:focus-visible{border-color:#60a5fa;outline-color:#60a5fa}
+body[data-theme="dark"] #conf-status[data-erro="1"]{color:#fca5a5}
 /* ================= original: manual ================= */
 .manual-container{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 .manual-bloco{margin-top:20px}
@@ -826,7 +855,6 @@ body[data-theme="dark"] .hm-vazio{color:#64748b}
 .sol-check{display:flex;justify-content:center;padding-top:12px}
 .sol-check input{width:16px;height:16px;margin:0;accent-color:#2563eb;cursor:pointer}
 .sol-avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;font-size:13px;font-weight:800;letter-spacing:.03em;flex:none}
-.sol-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .sol-quem{min-width:0}
 .sol-quem b{display:block;font-size:15px;color:#0f172a;line-height:1.3;overflow-wrap:anywhere}
 .sol-quem span{display:block;margin-top:2px;font-size:12.5px;color:#64748b;overflow-wrap:anywhere}
@@ -836,7 +864,9 @@ body[data-theme="dark"] .hm-vazio{color:#64748b}
 .sol-nivel--setor{background:#fff7ed;border-color:#fed7aa;color:#c2410c}
 .sol-nivel--admin{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
 .sol-nivel--cadastro{background:#f8fafc;border-color:#e2e8f0;color:#475569}
-.sol-alvo{margin:7px 0 3px;font-size:14.5px;font-weight:600;color:#334155;line-height:1.35}
+.sol-alvo{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;margin:7px 0 3px;font-size:14.5px;font-weight:600;color:#334155;line-height:1.35}
+.sol-alvo .sol-nivel{margin-top:1px}
+.sol-alvo-texto{min-width:0;overflow-wrap:anywhere}
 .sol-comarca{font-weight:500;color:#64748b;font-size:13px}
 .sol-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:#64748b}
 .sol-meta code{padding:1px 5px;border-radius:4px;background:#f1f5f9;color:#334155;font-size:11.5px}
@@ -853,8 +883,6 @@ body[data-theme="dark"] .hm-vazio{color:#64748b}
 @media(max-width:720px){
   .sol-card{grid-template-columns:22px minmax(0,1fr);gap:12px}
   .sol-avatar{display:none}
-  .sol-topo{flex-direction:column-reverse;align-items:flex-start;gap:5px}
-  .sol-quem{width:100%}
   .sol-acoes{grid-column:2;justify-content:flex-start;margin-top:2px}
 }
 body[data-theme="dark"] .sol-resumo{background:#0f172a;border-color:#1e40af;color:#93c5fd}
