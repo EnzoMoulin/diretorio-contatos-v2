@@ -52,7 +52,7 @@ Para quem for testar: na consulta, o link **Acesso administrativo** fica no roda
 
 [![Prévia do screencast: a busca na consulta pública e o setor aberto com a fonte](docs/img/screencast.gif)](docs/demo-fluxo.mp4)
 
-<sub>**Prévia de 5,7 s.** O screencast completo tem **40 s**, sem áudio e com legendas,
+<sub>**Prévia de 5,7 s.** O screencast completo tem **45 s**, sem áudio e com legendas,
 gravado no modo do deploy (`SIMULACAO_AUTO_APROVAR=0`): a busca com o caminho de cada
 resultado, a hierarquia comarca › fórum › unidade › setor, o portão com os dois perfis de
 demonstração, o aviso de escrita desligada, o painel, a trilha de 35 alterações em 12 meses e a
@@ -61,7 +61,7 @@ fila de reconfirmação. Clique na prévia para abrir o `mp4`; o hash do arquivo
 
 ### Capturas do v2
 
-Capturas de **07/12/2026** (área administrativa) e **08/12/2026** (consulta pública), no estado atual do código — não são do MVP em Apps Script.
+Capturas de **09/12/2026** (consulta pública e área administrativa), no estado atual do código — não são do MVP em Apps Script.
 
 ![Consulta no desktop](docs/img/desktop.png)
 ![Consulta no celular, com menu gaveta](docs/img/mobile.png)
@@ -405,8 +405,8 @@ checklist de validação estão na [cartilha de deploy](docs/cartilha-deploy.htm
 ## Como avaliar (2 minutos)
 1. Abra a [página pública](https://diretorio-contatos-v2.onrender.com/) (sem login): clique no mapa, use a busca, favorite e imprima um contato.
 2. Navegue comarca → fórum → unidade → setor: a consulta é o produto, e a árvore abre no nível que você clicar.
-3. Para o painel, clique em **Acesso administrativo** — no rodapé da barra lateral da consulta ou no rodapé da página — e escolha **administrador** ou **gestor** no portão. O demo é **somente leitura**: a escrita fica desligada e cada botão explica o que faria; um pedido de acesso feito com conta Google real fica pendente, esperando aprovação manual, como em produção. O gestor cai em **Minha gestão**, com as raízes do escopo dele separadas da consulta; o admin cai no **Dashboard** com a base inteira. As telas de gestão — minha gestão, painel, solicitações com pedido pendente, registro de alterações, usuários — estão nas capturas do topo.
-4. Quer ver o app em 40 segundos? O [screencast](#demonstração) e as capturas estão no topo do README. O arquivo é conferível: na raiz do repositório, `sha256sum -c docs/demo-fluxo.sha256` responde `docs/demo-fluxo.mp4: OK` — `SUCESSO` se o sistema estiver em português. Qualquer outra resposta significa que o arquivo não é o que foi gravado.
+3. Para o painel, clique em **Acesso administrativo** — no rodapé da barra lateral da consulta ou no rodapé da página — e escolha **administrador** ou **gestor** no portão. O demo é **somente leitura**: a escrita fica desligada e cada botão explica o que faria; um pedido de acesso feito com conta Google real fica pendente, esperando aprovação manual, como em produção. O gestor cai em **Minha gestão**, com as raízes do escopo dele separadas da consulta; o admin cai no **Dashboard** com a base inteira. As telas de gestão — minha gestão, painel, solicitações com pedido pendente e registro de alterações — estão nas capturas do topo.
+4. Quer ver o app em 45 segundos? O [screencast](#demonstração) e as capturas estão no topo do README. O arquivo é conferível: na raiz do repositório, `sha256sum -c docs/demo-fluxo.sha256` responde `docs/demo-fluxo.mp4: OK` — `SUCESSO` se o sistema estiver em português. Qualquer outra resposta significa que o arquivo não é o que foi gravado.
 5. Para ver o fluxo ao vivo (login, aprovação, edição com registro), me chame no LinkedIn ([linkedin.com/in/enzodadaltomoulin](https://linkedin.com/in/enzodadaltomoulin)).
 
 Privacidade: o demo guarda o e-mail e o nome da sua conta Google só enquanto o servidor estiver ativo; o banco é recriado do seed a cada boot limpo, então esses dados somem no reinício. O que é tratado, por quê e por quanto tempo está na [Política de Privacidade](docs/privacidade.html) e nos [Termos de Uso](docs/termos.html).
