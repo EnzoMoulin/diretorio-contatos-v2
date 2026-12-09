@@ -444,6 +444,16 @@ body[data-theme="dark"] .fc-page-head{border-color:#334155}
 .fc-profile>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fc-profile>svg,.fc-profile>i{flex:0 0 auto}
 .fc-profile i{font-style:normal;color:#22c55e;font-size:10px}
+/* O selo é botão (abre Configurações): herda a pílula e ganha só o que o
+   elemento nativo pede — a fonte da página, o cursor e o anel de foco. */
+.fc-profile{font-family:inherit;cursor:pointer}
+.fc-profile:disabled{cursor:default}
+.fc-profile:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+body[data-theme="dark"] .fc-profile:focus-visible{outline-color:#93c5fd}
+/* Texto só para leitor de tela — o resto da pílula continua sendo o nome. */
+.so-leitor{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+/* No dedo o selo é botão: 32 px de alvo em vez dos 28 px do mouse. */
+@media (max-width:500px){.fc-profile{padding:8px 12px}}
 .fc-total-localidades{display:inline-flex;align-self:flex-start;margin:2px 0 10px;background:#dbeafe;color:#1e40af;font-weight:800}
 .fc-print-all{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;line-height:1.2;margin-bottom:12px}
 .fc-section h3{font-size:15px;margin:8px 0 4px;color:#0f172a}

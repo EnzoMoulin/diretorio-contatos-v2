@@ -170,6 +170,66 @@ def rotulo_perfil(escopos, papel="Gestor"):
     return f"{papel} · {len(escopos)} escopos"
 
 
+def ancestrais_acesso(con, nivel, alvo_id):
+    """Ancestrais de um escopo concedido, do pai para cima.
+
+    A hierarquia é comarca > fórum > unidade > setor, com uma exceção: unidade
+    sem fórum (a estrutura central) pendura na comarca da própria unidade —
+    o mesmo `COALESCE(f.comarca_id, u.comarca_id)` que `_cadeia` usa.
+    """
+    out, atual = [], alvo_id
+    while True:
+        if nivel == "setor":
+            r = con.execute(
+                "SELECT unidade_id AS pai FROM setores WHERE id=?",
+                (atual,)).fetchone()
+            nivel, atual = "unidade", (r["pai"] if r else None)
+        elif nivel == "unidade":
+            r = con.execute(
+                "SELECT forum_id, comarca_id FROM unidades WHERE id=?",
+                (atual,)).fetchone()
+            if not r:
+                break
+            nivel, atual = (("forum", r["forum_id"]) if r["forum_id"] is not None
+                            else ("comarca", r["comarca_id"]))
+        elif nivel == "forum":
+            r = con.execute(
+                "SELECT comarca_id AS pai FROM foruns WHERE id=?",
+                (atual,)).fetchone()
+            nivel, atual = "comarca", (r["pai"] if r else None)
+        else:
+            break
+        if atual is None:
+            break
+        out.append((nivel, atual))
+    return out
+
+
+def escopos_efetivos(con, esc):
+    """Concessões que ainda dizem alguma coisa: sem as que um ancestral cobre.
+
+    O acesso é hierárquico — quem tem a comarca enxerga os fóruns, unidades e
+    setores abaixo dela. Quando a base guarda a linha do ancestral e também a
+    do descendente (pedido antigo, concessão manual, importação), as duas
+    apareciam lado a lado no selo e em Configurações, e o gestor lia
+    "Vitória (comarca) · Fórum Cível (forum)" tendo um escopo só. Nada some do
+    acesso: a linha redundante continua valendo na autorização, só deixa de
+    ser contada duas vezes.
+    """
+    concedidos = []
+    for a in esc or []:
+        nivel = str(a.get("nivel") or "")
+        if nivel in ROTULO_NIVEL:
+            concedidos.append((nivel, a.get("alvo_id")))
+    chaves = set(concedidos)
+    out = []
+    for nivel, alvo in concedidos:
+        if chaves & set(ancestrais_acesso(con, nivel, alvo)):
+            continue
+        out.append({"nivel": nivel, "alvo_id": alvo})
+    return out
+
+
 INTRANET_ONLY = os.environ.get("INTRANET_ONLY", "1") == "1"
 
 # Login local (usuário/senha) é porta de desenvolvimento e testes.
@@ -2125,7 +2185,7 @@ class Handler(BaseHTTPRequestHandler):
                     mapa = {"comarca": "comarcas", "forum": "foruns",
                             "unidade": "unidades", "setor": "setores"}
                     escopos, vistos = [], set()
-                    for a in esc:
+                    for a in escopos_efetivos(con, esc):
                         nivel = str(a.get("nivel") or "")
                         tabela = mapa.get(nivel)
                         if not tabela:
@@ -2147,7 +2207,8 @@ class Handler(BaseHTTPRequestHandler):
                 me["perfil"] = perfil
                 me["perfil_rotulo"] = rotulo
                 # O selo do cabeçalho mostra no máximo uma comarca e uma
-                # contagem; a lista inteira vai no `title` dele e na tela de
+                # contagem; a lista efetiva vai no `title` dele até três
+                # escopos e, acima disso, só a contagem com ponteiro para
                 # Configurações, onde a largura é de parágrafo.
                 me["perfil_lista"] = lista
                 return self._json(me)

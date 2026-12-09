@@ -130,6 +130,14 @@ document.querySelectorAll('.menu-item[data-view]').forEach(btn => {
   };
 });
 
+// O selo do perfil abre Configurações: no celular não existe `title`, e é ali
+// que a lista de escopos se lê. O item do menu já sabe trocar a view e marcar
+// o menu — o selo empresta o clique dele em vez de repetir a lógica.
+$('profile-badge').addEventListener('click', () => {
+  const item = document.querySelector('.menu-item[data-view="config"]');
+  if (item) item.click();
+});
+
 /* ---- formato (igual ao público) ---- */
 function fmtTipoContato(tipo) {
   const t = String(tipo || '').trim().toUpperCase();
@@ -1918,13 +1926,17 @@ async function refresh() {
   const ehAdmin = dentro && (me.admin === 1 || me.escopo === 'all');
   const ehVisitante = dentro && !ehAdmin && !(me.escopo || []).length;
   const demoNota = me && me.demo ? ' · demonstração somente leitura' : '';
+  // "Locais liberados" conta escopos efetivos, não linhas de `acessos`: quem
+  // tem a comarca e um fórum dela por concessão antiga tem um escopo, e a
+  // linha de Configurações logo abaixo diz o mesmo número.
+  const liberados = (me && me.perfil && me.perfil.escopos) ? me.perfil.escopos.length : 0;
   $('estado-hint').textContent = !dentro
     ? 'Solicite acesso administrativo abaixo.'
     : (ehAdmin
       ? 'Logado como ' + me.usuario + ' (admin: todos os locais).' + demoNota
       : (ehVisitante
         ? 'Visitante — ' + me.usuario + ' (' + (me.email || 'sem e-mail') + '). Solicite acesso ou locais.' + demoNota
-        : 'Logado como ' + me.usuario + ` (locais liberados: ${me.escopo.length}).` + demoNota));
+        : 'Logado como ' + me.usuario + ` (locais liberados: ${liberados}).` + demoNota));
   // O selo é uma faixa de uma linha: nome próprio só de comarca, o resto em
   // contagem (a regra mora em `rotulo_perfil`, no servidor, onde tem teste).
   // O texto é um <span> porque é ele que ganha ellipsis — no contêiner flex o
@@ -1933,14 +1945,19 @@ async function refresh() {
   const rotuloSelo = dentro
     ? (me.perfil_rotulo || me.usuario)
     : 'Acesso administrativo';
+  // O selo é botão: no celular não existe `title`, e é por ele que se chega à
+  // lista de escopos em Configurações. Sem login não há ação — desabilitado,
+  // sem prometer uma.
+  selo.disabled = !dentro;
   selo.innerHTML = dentro
     ? ICON_PESSOA + '<span>' + esc(rotuloSelo) + '</span>'
+      + '<span class="so-leitor"> — abrir Configurações</span>'
     : '<i>●</i><span>' + esc(rotuloSelo) + '</span>';
   // O `title` carrega a lista inteira até três escopos — acima disso ela vira
   // balão de várias linhas, que ninguém lê: o ponteiro passa a apontar para
   // Configurações, onde a lista é a mesma do disclosure (mesmo corte em três).
   // Não vai `aria-label`: o ellipsis é visual e o nome acessível já é o texto.
-  const quantosEscopos = (me.perfil && me.perfil.escopos) ? me.perfil.escopos.length : 0;
+  const quantosEscopos = liberados;
   selo.title = !dentro
     ? rotuloSelo
     : (quantosEscopos > ESCOPOS_VISIVEIS
