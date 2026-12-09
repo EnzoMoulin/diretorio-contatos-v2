@@ -61,7 +61,7 @@ fila de reconfirmação. Clique na prévia para abrir o `mp4`; o hash do arquivo
 
 ### Capturas do v2
 
-Capturas de **07/12/2026**, no estado atual do código — não são do MVP em Apps Script.
+Capturas de **07/12/2026** (área administrativa) e **08/12/2026** (consulta pública), no estado atual do código — não são do MVP em Apps Script.
 
 ![Consulta no desktop](docs/img/desktop.png)
 ![Consulta no celular, com menu gaveta](docs/img/mobile.png)
@@ -178,7 +178,10 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   `SIMULACAO_AUTO_APROVAR=1` a aprovação é automática, sinalizada na tela.
 - **Tabela de usuários decide permissões**: sem cadastro, mesmo no interno a
   visão seria só consulta; com cadastro, edita os locais do seu escopo
-  (`acessos`, com herança comarca > fórum > unidade > setor); admin edita tudo.
+  (`acessos`, com herança comarca > fórum > unidade > setor; a Sede
+  Administrativa é uma raiz desse mesmo nível — a tabela `comarcas` guarda
+  todas as raízes, e `tipo='ORGAO'` distingue o órgão —, então um acesso
+  `comarca` no id dela cobre a estrutura central inteira); admin edita tudo.
   A herança vale também na leitura do perfil: o selo e a tela de Configurações
   listam só o escopo mais alto de cada ramo, sem repetir o fórum que a comarca
   já cobre
@@ -217,8 +220,10 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   Botões na base da sidebar: **Acesso administrativo** (login com Google, sem
   senha; com acesso aprovado, eleva e libera
   gestão por escopo + Solicitações + Registro), **Solicitar acesso** (primeiro
-  acesso, só identidade) e **Solicitar locais** (árvore comarca > fórum >
-  unidade > setor, para quem já tem cadastro); **Sair do acesso administrativo**
+  acesso, só identidade) e **Solicitar locais** (árvore com a lista completa
+  das 69 comarcas, filtro por nome e a Sede Administrativa em bloco próprio —
+  é órgão, não comarca —, com fórum > unidade > setor dentro das comarcas e
+  unidade > setor sob a Sede, para quem já tem cadastro); **Sair do acesso administrativo**
   volta à consulta, continua no interno e invalida a sessão no servidor.
   No demo público, **Solicitar locais** abre o formulário completo para o avaliador
   percorrer a árvore; só o botão de envio fica desligado, com aviso. O badge do
@@ -233,7 +238,8 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   = tudo abaixo; fórum inteiro = unidades e setores; unidade inteira = setores; setor = só ele).
   Admin aprova e a cobertura amplia. Servidor barra tudo fora do escopo (403).
 - **Solicitação de acesso**: página em dois modos — primeiro acesso (só
-  identidade) e locais (árvore comarca > fórum > unidade > setor); nome e motivo
+  identidade) e locais (árvore com a lista completa das comarcas, filtro por nome
+  e fórum > unidade > setor dentro de cada uma); nome e motivo
   opcional → um pedido por local → aprovação pelo administrador (no demo
   público é manual, porque o ambiente é somente leitura) ou automática, quando
   o servidor roda com `SIMULACAO_AUTO_APROVAR=1`; o acesso libera na conta

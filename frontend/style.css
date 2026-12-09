@@ -151,6 +151,24 @@ body[data-theme="dark"] .fa-loc--liberado .fa-loc-nome,body[data-theme="dark"] .
 body[data-theme="dark"] .fa-loc-body .fa-loc-tag{background:#064e3b;border-color:#065f46;color:#a7f3d0}
 .fa-nome-btn{appearance:none;border:1.4px solid #e2e8f0;background:#f1f5f9;border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:700;color:#1d4ed8;cursor:pointer;vertical-align:middle}
 .fa-nome-btn:hover{background:#eff6ff;border-color:#bfdbfe}
+/* Lista completa de comarcas no pedido: o seletor único saiu e cada comarca é
+   um cartão na árvore. O filtro segura as 69 sem rolagem às cegas. */
+.fa-filtro-ped{display:flex;align-items:center;gap:10px;margin-top:8px}
+.fa-filtro-ped input{flex:1 1 auto;min-width:0}
+.fa-filtro-ped .fa-dica{white-space:nowrap}
+#p-arvore{max-height:min(52vh,460px)}
+.fa-loc--comarca{margin:5px 0;padding:8px 10px;border:1px solid #e2e8f0;border-radius:10px;background:#fff}
+.fa-loc--comarca:hover{background:#eff6ff}
+.fa-loc--comarca .fa-nome-btn{appearance:none;border:0;background:transparent;padding:0;border-radius:0;font-size:13.5px;color:#0f172a;text-align:left}
+.fa-loc--comarca .fa-nome-btn:hover{background:transparent;color:#1d4ed8;text-decoration:underline}
+.fa-loc--comarca.fa-loc--liberado,.fa-loc--comarca.fa-loc--liberado:hover{background:#f8fafc}
+.fa-loc--comarca.fa-loc--liberado .fa-nome-btn{color:#64748b}
+.fa-loc--orgao{border-color:#c7d2fe;background:#f8faff}
+.fa-loc--orgao .fa-nome-btn{font-weight:700}
+.fa-loc--orgao.fa-loc--liberado,.fa-loc--orgao.fa-loc--liberado:hover{background:#f1f5f9}
+.fa-loc--sub3{padding-left:92px}
+.fa-loc-body .fa-loc-tag--vazio{background:#f1f5f9;border-color:#cbd5e1;color:#475569}
+@media(max-width:700px){.fa-loc--sub{padding-left:26px}.fa-loc--sub2{padding-left:44px}.fa-loc--sub3{padding-left:60px}}
 .fa-acoes{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
 .fa-demo-nota{margin:0 0 12px;padding:9px 12px;border:1px solid #fcd34d;background:#fffbeb;border-radius:8px;font-size:12.5px;line-height:1.45;color:#92400e}
 .fa-btn{padding:11px 22px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer;font-size:14px}

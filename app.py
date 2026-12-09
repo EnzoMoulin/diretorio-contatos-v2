@@ -170,6 +170,11 @@ def rotulo_perfil(escopos, papel="Gestor"):
     return f"{papel} · {len(escopos)} escopos"
 
 
+def rotulo_nivel_escopo(e):
+    """Nome do nível para ler no perfil: a Sede é órgão, não comarca."""
+    return "órgão" if e.get("orgao") else e.get("nivel")
+
+
 def ancestrais_acesso(con, nivel, alvo_id):
     """Ancestrais de um escopo concedido, do pai para cima.
 
@@ -354,6 +359,11 @@ def _ip_rede_local(ip):
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS comarcas (
+    -- Nome histórico: guarda TODAS as raízes da árvore, não só comarcas
+    -- judiciárias. A Sede Administrativa é uma raiz como as outras, marcada
+    -- por tipo='ORGAO'; ela não tem fórum (as unidades vão direto nela) e um
+    -- acesso de nível 'comarca' no id dela cobre a estrutura central inteira.
+    -- O nome ficou por compatibilidade; `tipo` é quem distingue.
     id TEXT PRIMARY KEY, nome TEXT NOT NULL UNIQUE,
     ordem_num REAL, ordem_idx INTEGER NOT NULL DEFAULT 0,
     codigo_ibge TEXT NOT NULL DEFAULT '', tipo TEXT NOT NULL DEFAULT '',
@@ -2190,20 +2200,29 @@ class Handler(BaseHTTPRequestHandler):
                         tabela = mapa.get(nivel)
                         if not tabela:
                             continue
+                        # A Sede é raiz como as comarcas, mas o rótulo não pode
+                        # dizer "comarca": o `tipo` da linha é que manda.
                         t = con.execute(
-                            "SELECT nome FROM %s WHERE id=?" % tabela,
+                            "SELECT * FROM %s WHERE id=?" % tabela,
                             (a.get("alvo_id"),)).fetchone()
+                        orgao = (nivel == "comarca" and t is not None
+                                 and "tipo" in t.keys()
+                                 and str(t["tipo"] or "").upper() == "ORGAO")
                         # O nome repete entre níveis (há "Secretaria" em fórum
                         # e em unidade): o par é o que deduplica sem perder
                         # escopo de outro nível com o mesmo rótulo.
                         if t and (nivel, t["nome"]) not in vistos:
                             vistos.add((nivel, t["nome"]))
-                            escopos.append({"nivel": nivel, "nome": t["nome"]})
+                            item = {"nivel": nivel, "nome": t["nome"]}
+                            if orgao:
+                                item["orgao"] = True
+                            escopos.append(item)
                     if escopos:
                         rotulo = rotulo_perfil(escopos)
                         perfil = {"papel": "Gestor", "escopos": escopos}
                         lista = " · ".join(
-                            f"{e['nome']} ({e['nivel']})" for e in escopos)
+                            f"{e['nome']} ({rotulo_nivel_escopo(e)})"
+                            for e in escopos)
                 me["perfil"] = perfil
                 me["perfil_rotulo"] = rotulo
                 # O selo do cabeçalho mostra no máximo uma comarca e uma
@@ -2220,7 +2239,8 @@ class Handler(BaseHTTPRequestHandler):
                                    (uid,)).fetchone()[0]:
                     return self._json({"erro": "sem permissão"}, 403)
                 rows = con.execute(
-                    "SELECT p.*, c.nome AS comarca FROM pedidos p"
+                    "SELECT p.*, c.nome AS comarca, c.tipo AS comarca_tipo"
+                    " FROM pedidos p"
                     " LEFT JOIN comarcas c ON c.id=p.comarca_id"
                     " WHERE p.status='pendente' ORDER BY p.id DESC").fetchall()
                 nomes = {"comarca": "comarcas", "forum": "foruns",
