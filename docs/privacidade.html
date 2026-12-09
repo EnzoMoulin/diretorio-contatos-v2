@@ -44,8 +44,8 @@ code{font:13.5px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;backgr
 <h2>2. Quais dados são tratados</h2>
 <ul>
 <li><strong>Visitante sem login:</strong> não há cadastro. Como em qualquer site, o provedor de hospedagem registra endereço IP, data/hora e rota acessada nos logs de operação e segurança.</li>
-<li><strong>Login com Google (uso administrativo):</strong> a conta Google informa o e-mail. O sistema guarda o e-mail, um nome de usuário derivado dele, a marcação de administrador, os escopos de acesso concedidos, o estado da conta e a data do último acesso. Não existe senha própria: a autenticação é feita pelo Google e o valor de senha gravado é aleatório e descartável.</li>
-<li><strong>Pedido de acesso:</strong> nome, e-mail informado, motivo e escopo pedidos (comarca, fórum, unidade ou setor).</li>
+<li><strong>Login com Google (uso administrativo):</strong> a conta Google informa o e-mail e o nome do perfil. O sistema guarda o e-mail, o nome completo (completado na tela de cadastro quando o Google não o informa), um nome de usuário derivado do e-mail, a marcação de administrador, os escopos de acesso concedidos, o estado da conta e a data do último acesso. Não existe senha própria: a autenticação é feita pelo Google e o valor de senha gravado é aleatório e descartável.</li>
+<li><strong>Pedido de acesso:</strong> motivo e escopo pedidos (comarca, fórum, unidade ou setor), ligados ao nome e ao e-mail da conta que fez o pedido — a identidade não é digitada na tela do pedido.</li>
 <li><strong>Sessão e preferências:</strong> cookie <code>tc_session</code> (HttpOnly, SameSite=Lax, validade de 12 horas, <code>Secure</code> em HTTPS) e um token no <code>localStorage</code> do navegador. Tema e favoritos ficam só no navegador e não são enviados ao servidor.</li>
 </ul>
 

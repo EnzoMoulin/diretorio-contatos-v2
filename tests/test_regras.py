@@ -100,11 +100,23 @@ class TestPedido(unittest.TestCase):
         st, _ = api("POST", "/api/pedidos", {"nome": "X"})
         self.assertEqual(st, 401)
 
-    def test_sem_nome_400(self):
-        st, corpo = api("POST", "/api/pedidos", {"nome": ""},
-                        token=self.tok)
-        self.assertEqual(st, 400)
-        self.assertIn("nome", corpo.get("erro", ""))
+    def test_conta_sem_nome_400(self):
+        # O nome vem do cadastro, não do corpo do pedido: conta sem nome e
+        # sem sobrenome não pede acesso — a tela manda completar o cadastro.
+        con = sqlite3.connect(DB)
+        anterior = con.execute(
+            "SELECT nome FROM usuarios WHERE usuario='admin'").fetchone()[0]
+        try:
+            con.execute("UPDATE usuarios SET nome='' WHERE usuario='admin'")
+            con.commit()
+            st, corpo = api("POST", "/api/pedidos", {}, token=self.tok)
+            self.assertEqual(st, 400)
+            self.assertIn("cadastro", corpo.get("erro", ""))
+        finally:
+            con.execute("UPDATE usuarios SET nome=? WHERE usuario='admin'",
+                        (anterior,))
+            con.commit()
+            con.close()
 
     def test_admin_pede_admin_400(self):
         st, corpo = api("POST", "/api/pedidos",
@@ -123,16 +135,18 @@ class TestPedido(unittest.TestCase):
         marco = notif_marco()
         st, corpo = api(
             "POST", "/api/pedidos",
-            {"nome": "Teste Auto", "motivo": "teste",
+            {"motivo": "teste",
              "nivel": "setor", "alvo_id": "S1"}, token=self.tok)
         self.assertEqual(st, 201, corpo)
         try:
             pid = corpo["id"]
             con = sqlite3.connect(DB)
             ped = con.execute(
-                "SELECT nivel, alvo_id, comarca_id, status FROM pedidos "
+                "SELECT nivel, alvo_id, comarca_id, status, nome FROM pedidos "
                 "WHERE id=?", (pid,)).fetchone()
-            self.assertEqual(tuple(ped), ("setor", "S1", "M2", "aprovado"))
+            # O nome do pedido é o do cadastro da conta, nunca um campo do corpo.
+            self.assertEqual(tuple(ped), ("setor", "S1", "M2", "aprovado",
+                                          "Administrador"))
             ac = con.execute(
                 "SELECT nivel, alvo_id FROM acessos WHERE usuario_id=1 "
                 "AND nivel='setor'").fetchall()

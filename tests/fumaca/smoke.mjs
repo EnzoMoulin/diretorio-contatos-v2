@@ -383,8 +383,8 @@ async function main() {
     execFileSync(PYTHON, ['-c', `
 import sqlite3, sys
 con = sqlite3.connect('contatos.db')
-con.execute("INSERT INTO usuarios (usuario, senha_sha256, aprovado, admin, email)"
-            " VALUES ('visitante', ?, 1, 0, 'visitante@exemplo.jus.br')", (sys.argv[1],))
+con.execute("INSERT INTO usuarios (usuario, senha_sha256, aprovado, admin, email, nome)"
+            " VALUES ('visitante', ?, 1, 0, 'visitante@exemplo.jus.br', 'Visitante Fumaça')", (sys.argv[1],))
 con.commit()
 `, senha], { cwd: pasta });
     const tokenVisitante = await entrar(baseLeitura, 'visitante', 'leitura123');
