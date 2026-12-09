@@ -73,6 +73,13 @@ Capturas de **09/12/2026** (consulta pública e área administrativa), no estado
 raízes (aqui, a comarca de Vitória) e o que cada uma contém. “Abrir na consulta”
 leva ao nível correspondente na árvore, onde a edição acontece, sem misturar os locais.
 O admin cai no **Dashboard** com a base inteira.</sub>
+
+![Pedido de locais do gestor: 69 comarcas e a Sede na mesma lista](docs/img/admin-pedido.png)
+<sub>Em **Solicitar acesso a locais**, a lista abre inteira: as 69 comarcas e a
+**Sede Administrativa** como órgão, sem escolher uma comarca por vez. O filtro acima
+reduz por nome e o contador diz quantas sobraram; no demo o formulário abre, mas o
+envio fica desligado. A imagem foi feita com o perfil `gestor`.</sub>
+
 ![Solicitações de acesso](docs/img/admin-solicitacoes.png)
 <sub>Captura de **Solicitações de acesso** com dois pedidos fictícios
 (Marina Alves, comarca de Vitória; Rafael Gomes, unidade) pendentes — é o
@@ -405,7 +412,7 @@ checklist de validação estão na [cartilha de deploy](docs/cartilha-deploy.htm
 ## Como avaliar (2 minutos)
 1. Abra a [página pública](https://diretorio-contatos-v2.onrender.com/) (sem login): clique no mapa, use a busca, favorite e imprima um contato.
 2. Navegue comarca → fórum → unidade → setor: a consulta é o produto, e a árvore abre no nível que você clicar.
-3. Para o painel, clique em **Acesso administrativo** — no rodapé da barra lateral da consulta ou no rodapé da página — e escolha **administrador** ou **gestor** no portão. O demo é **somente leitura**: a escrita fica desligada e cada botão explica o que faria; um pedido de acesso feito com conta Google real fica pendente, esperando aprovação manual, como em produção. O gestor cai em **Minha gestão**, com as raízes do escopo dele separadas da consulta; o admin cai no **Dashboard** com a base inteira. As telas de gestão — minha gestão, painel, solicitações com pedido pendente e registro de alterações — estão nas capturas do topo.
+3. Para o painel, clique em **Acesso administrativo** — no rodapé da barra lateral da consulta ou no rodapé da página — e escolha **administrador** ou **gestor** no portão. O demo é **somente leitura**: a escrita fica desligada e cada botão explica o que faria; um pedido de acesso feito com conta Google real fica pendente, esperando aprovação manual, como em produção. O gestor cai em **Minha gestão**, com as raízes do escopo dele separadas da consulta; o admin cai no **Dashboard** com a base inteira. As telas de gestão — minha gestão, o pedido de locais, painel, solicitações com pedido pendente e registro de alterações — estão nas capturas do topo.
 4. Quer ver o app em 45 segundos? O [screencast](#demonstração) e as capturas estão no topo do README. O arquivo é conferível: na raiz do repositório, `sha256sum -c docs/demo-fluxo.sha256` responde `docs/demo-fluxo.mp4: OK` — `SUCESSO` se o sistema estiver em português. Qualquer outra resposta significa que o arquivo não é o que foi gravado.
 5. Para ver o fluxo ao vivo (login, aprovação, edição com registro), me chame no LinkedIn ([linkedin.com/in/enzodadaltomoulin](https://linkedin.com/in/enzodadaltomoulin)).
 
