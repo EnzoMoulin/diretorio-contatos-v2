@@ -26,8 +26,9 @@ def criar_usuario(usuario, email, admin=0):
     try:
         con.execute("DELETE FROM usuarios WHERE usuario=?", (usuario,))
         con.execute(
-            "INSERT INTO usuarios (usuario, senha_sha256, aprovado, admin, email)"
-            " VALUES (?,?,1,?,?)", (usuario, _senha_legada(SENHA), admin, email))
+            "INSERT INTO usuarios (usuario, senha_sha256, aprovado, admin, email,"
+            " nome) VALUES (?,?,1,?,?,?)",
+            (usuario, _senha_legada(SENHA), admin, email, usuario))
         con.commit()
         return con.execute("SELECT id FROM usuarios WHERE usuario=?",
                            (usuario,)).fetchone()[0]

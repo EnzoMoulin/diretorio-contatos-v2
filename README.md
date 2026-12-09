@@ -226,17 +226,21 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   (consulta em todos, edição só no escopo); clicar no mapa filtra qualquer local.
   Botões na base da sidebar: **Acesso administrativo** (login com Google, sem
   senha; com acesso aprovado, eleva e libera
-  gestão por escopo + Solicitações + Registro), **Solicitar acesso** (primeiro
-  acesso, só identidade) e **Solicitar locais** (árvore com a lista completa
+  gestão por escopo + Solicitações + Registro), **Solicitar acesso** (só
+  deslogado: leva ao login com Google; no primeiro retorno o cadastro pede o
+  **nome completo**, que é o nome que o administrador vê no pedido) e
+  **Solicitar locais** (árvore com a lista completa
   das 69 comarcas, filtro por nome e a Sede Administrativa em bloco próprio —
   é órgão, não comarca —, com fórum > unidade > setor dentro das comarcas e
   unidade > setor sob a Sede, para quem já tem cadastro); **Sair do acesso administrativo**
   volta à consulta, continua no interno e invalida a sessão no servidor.
   No demo público, **Solicitar locais** abre o formulário completo para o avaliador
-  percorrer a árvore; só o botão de envio fica desligado, com aviso. O badge do
+  percorrer a árvore, com a linha **Pedindo como** no lugar dos campos de identidade;
+  só o botão de envio fica desligado, com aviso. O badge do
   acesso é **Acesso administrativo** (não “Consulta pública”), e o aviso de
   demonstração pode ser fechado no **×** sem perder a sessão.
-  Primeiro login entra como visitante; o perfil de Administrador não é pedido
+  Primeiro login entra como visitante; sem nome salvo, o cadastro o pede antes de
+  abrir a tela, e o perfil de Administrador não é pedido
   pela tela: ele vem apenas da allowlist `ADMIN_EMAILS` do dono do ambiente.
 - **Gestão dentro da consulta, com escopo por nível**: o usuário cria/edita/remove
   contatos só onde tem cobertura (comarca, fórum, unidade ou setor, com herança de
@@ -244,10 +248,12 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   botão **Solicitar acesso** com modal de confirmação dinâmico (comarca inteira
   = tudo abaixo; fórum inteiro = unidades e setores; unidade inteira = setores; setor = só ele).
   Admin aprova e a cobertura amplia. Servidor barra tudo fora do escopo (403).
-- **Solicitação de acesso**: página em dois modos — primeiro acesso (só
-  identidade) e locais (árvore com a lista completa das comarcas, filtro por nome
-  e fórum > unidade > setor dentro de cada uma); nome e motivo
-  opcional → um pedido por local → aprovação pelo administrador (no demo
+- **Solicitação de acesso**: um só formulário, de locais (árvore com a lista
+  completa das comarcas, filtro por nome e fórum > unidade > setor dentro de cada
+  uma); a linha **Pedindo como** traz nome, e-mail e usuário
+  da conta — a identidade não se digita mais, e sem nome salvo o envio responde
+  400 até o cadastro ser completado. Motivo opcional → um pedido por local →
+  aprovação pelo administrador (no demo
   público é manual, porque o ambiente é somente leitura) ou automática, quando
   o servidor roda com `SIMULACAO_AUTO_APROVAR=1`; o acesso libera na conta
   Google do solicitante. Servidor barra duplicata, excesso de pendentes e tudo
@@ -270,7 +276,7 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   ao entrar; o gestor usa **Minha gestão** para a lista das raízes.
 - **Meus pedidos**: lista os pedidos do próprio usuário com status (pendente, aprovado,
   recusado), motivo da recusa e data; o CTA **Solicitar acesso a locais** abre o formulário
-  já no modo de ampliação, sem passar pela tela de primeiro acesso.
+  de locais direto (o nome já veio do cadastro).
 - **Notificações** (só logado): solicitações chegam aos admins, aprovação
   chega ao solicitante, criar/editar/remover avisa os admins; badge de não
   lidas, marcar uma/todas como lidas. A lista separa **não lidas** e **já lidas**,

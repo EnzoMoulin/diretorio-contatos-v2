@@ -1862,6 +1862,18 @@ async function refresh() {
     else { token = ''; localStorage.removeItem('contatos-token'); }
   }
   document.body.dataset.demo = me && me.demo ? '1' : '0';
+  // Conta sem nome não passa daqui: o nome é do cadastro, não do pedido.
+  // O resto da tela (menus, consulta) espera o cadastro ficar completo; só a
+  // identidade da barra lateral é atualizada, para o modal não abrir sobre
+  // uma tela dizendo "sem acesso".
+  if (me && me.precisa_nome) {
+    $('who-line').innerHTML = ICON_PESSOA + ' ' + esc(me.usuario);
+    $('who-mail').classList.remove('hidden');
+    $('who-mail').innerHTML = ICON_PESSOA + ' ' + esc(me.email || me.usuario);
+    $('btn-sair').classList.remove('hidden');
+    abrirNomeCadastro();
+    return;
+  }
   const avDemo = $('aviso-demo');
   if (avDemo) avDemo.classList.toggle('hidden', !(me && me.demo) || avisoDemoFechado());
   const dentro = logado();
@@ -2026,6 +2038,44 @@ $('btn-sair').onclick = async () => {
   token = ''; localStorage.removeItem('contatos-token');
   refresh();
 };
+
+/* ---- cadastro: nome completo ---- */
+// O nome é a única identidade que o Google não garante (pode faltar no
+// userinfo e nunca existiu para contas locais). Ele é colhido aqui, uma vez,
+// e o pedido de acesso passa a usá-lo em vez de pedir de novo.
+function abrirNomeCadastro() {
+  const m = $('modal-nome');
+  if (!m || !me) return;
+  const inp = $('n-nome');
+  if (!inp.value) inp.value = me.nome || '';
+  $('n-status').textContent = '';
+  m.classList.remove('hidden');
+  setTimeout(() => { try { inp.focus(); } catch (e) {} }, 40);
+}
+async function salvarNomeCadastro() {
+  const nome = $('n-nome').value.trim();
+  if (nome.length < 2) {
+    $('n-status').textContent = 'Informe seu nome completo.';
+    return;
+  }
+  const r = await fetch('/api/me/nome', { method: 'POST', headers: auth(),
+    body: JSON.stringify({ nome }) });
+  const txt = await r.text();
+  let j = {};
+  try { j = JSON.parse(txt); } catch (e) {}
+  if (!r.ok) { $('n-status').textContent = 'Erro: ' + (j.erro || txt); return; }
+  me.nome = j.nome || nome;
+  me.precisa_nome = false;
+  $('modal-nome').classList.add('hidden');
+  await refresh();
+  // Pedido aberto atrás do cadastro: a linha de identidade precisa do nome.
+  if (!$('view-pedido').classList.contains('hidden')) renderIdentidadePedido();
+}
+$('n-salvar').onclick = salvarNomeCadastro;
+$('n-sair').onclick = () => $('btn-sair').click();
+$('n-nome').addEventListener('keydown', ev => {
+  if (ev.key === 'Enter') { ev.preventDefault(); salvarNomeCadastro(); }
+});
 
 /* ---- árvore de locais do pedido (comarcas > fóruns > unidades > setores) ----
    A lista mostra o diretório inteiro, não uma comarca por vez: o pedido pode
@@ -2280,17 +2330,10 @@ async function abrirPedidoNovo(modo) {
   if (tituloPed) tituloPed.textContent = modoLocais ? 'Solicitar acesso a locais' : 'Solicitar acesso administrativo';
   $('ped-hint').textContent = modoLocais
     ? 'Escolha comarcas, a Sede, fóruns, unidades ou setores para ampliar seu acesso. O que já está liberado aparece marcado.'
-    : 'Identidade + locais num só pedido. Sem marcar nada, vale só o cadastro.';
-  if (logado()) {
-    $('p-nome').value = '';
-    $('p-email').value = me.email || '';
-    $('p-email').readOnly = true;
-    $('p-user').value = me.usuario;
-    $('p-user').disabled = true;
-  } else {
-    $('p-email').readOnly = false;
-    $('p-user').disabled = false;
-  }
+    : 'Escolha os locais que você precisa gerenciar. A conta já está identificada; a aprovação é do administrador.';
+  // Identidade vem da conta (cadastro), não de campos do pedido: e-mail e
+  // usuário são os da sessão, e o nome foi colhido no cadastro.
+  renderIdentidadePedido();
   if (!(H.comarcas || []).length) { try { await recarregarHierarquia(true); } catch (e) {} }
   preencherLocais();
   $('bloco-locais').classList.remove('hidden');
@@ -2316,6 +2359,15 @@ function mostrarPedido() {
   document.querySelectorAll('.menu-item[data-view]').forEach(b => b.classList.remove('active'));
   try { window.scrollTo(0, 0); } catch (e) {}
 }
+// A linha "Pedindo como" lê a identidade da sessão; o e-mail fica ao lado
+// porque é o dado que o administrador confere na aprovação.
+function renderIdentidadePedido() {
+  if (!me) return;
+  const n = $('ped-ident-nome');
+  if (n) n.textContent = me.nome || me.usuario;
+  const d = $('ped-ident-dados');
+  if (d) d.textContent = ' · ' + (me.email || me.usuario);
+}
 function voltarConsulta() {
   mostrarConsulta();
   marcarMenu('consulta');
@@ -2323,7 +2375,6 @@ function voltarConsulta() {
 }
 $('p-cancel').onclick = () => {
   voltarConsulta();
-  $('p-user').disabled = false;
 };
 $('ped-voltar').onclick = () => voltarConsulta();
 
@@ -2387,16 +2438,12 @@ $('c-enviar').onclick = async () => {
   }, 2600);
 };
 $('p-enviar').onclick = async () => {
-  const corpo = { nome: $('p-nome').value.trim(),
-                  email: (logado() ? me.email : $('p-email').value.trim()),
-                  usuario: (($('p-user').disabled && logado()) ? me.usuario : $('p-user').value.trim()),
-                  motivo: $('p-motivo').value.trim(),
+  const corpo = { motivo: $('p-motivo').value.trim(),
                   admin: ($('p-admin').checked === true),
                   escopos: [...pedSel].map(k => {
                     const i = k.indexOf(':');
                     return { tipo: k.slice(0, i), id: k.slice(i + 1) };
                   }) };
-  if (!corpo.nome) { $('p-status').textContent = 'Informe seu nome.'; return; }
   const r = await fetch('/api/pedidos', { method: 'POST',
     headers: auth(), body: JSON.stringify(corpo) });
   const txt = await r.text();

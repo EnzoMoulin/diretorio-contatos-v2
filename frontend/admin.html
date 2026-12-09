@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
-<link rel="stylesheet" href="style.css?v=d7a5ff5d">
+<link rel="stylesheet" href="style.css?v=99f5c78c">
 </head>
 <body>
 <div class="app-container">
@@ -114,10 +114,8 @@
         </div>
         <div class="fa-body">
           <p id="ped-dica" class="fa-dica" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:10px 14px;margin:0 0 16px">Ambiente de avaliação: este ambiente é somente leitura — o pedido fica pendente e a aprovação é feita por um Administrador.</p>
+          <p class="fa-identidade">Pedindo como <b id="ped-ident-nome">—</b><span id="ped-ident-dados"></span></p>
           <div class="fa-grid">
-            <div class="fa-field"><label for="p-nome">Nome completo *</label><input id="p-nome" autocomplete="name"></div>
-            <div class="fa-field"><label for="p-email">E-mail</label><input id="p-email" autocomplete="email"></div>
-            <div class="fa-field"><label for="p-user">Nome de usuário desejado</label><input id="p-user"><span class="fa-dica">Opcional — padrão: início do e-mail.</span></div>
             <div class="fa-field fa-full"><label for="p-motivo">Motivo (opcional)</label><textarea id="p-motivo" rows="3"></textarea></div>
             <div class="fa-field fa-full" id="bloco-admin"><label style="flex-direction:row;align-items:center;gap:8px;font-weight:400"><input type="checkbox" id="p-admin" style="width:auto"> Solicitar também perfil de Administrador (administração total — para testar o fluxo de administrador)</label></div>
             <div class="fa-field fa-full" id="bloco-locais">
@@ -456,6 +454,28 @@
     <p class="hint" id="rec-status"></p>
   </div>
 </div>
+<div class="modal hidden" id="modal-nome">
+  <div class="modal-box modal-box--clean" role="dialog" aria-modal="true" aria-labelledby="n-titulo" style="width:min(440px,94vw)">
+    <div class="fa-card">
+      <div class="fa-head fa-head--login">
+        <h2 id="n-titulo">Complete seu cadastro</h2>
+        <p>Seu e-mail e nome de usuário vêm da conta Google. Falta o nome completo — é por ele que o administrador identifica quem pede acesso.</p>
+      </div>
+      <div class="fa-body">
+        <div class="fa-field">
+          <label for="n-nome">Nome completo *</label>
+          <input id="n-nome" autocomplete="name" maxlength="120" placeholder="Nome e sobrenome">
+          <span class="fa-dica">Como você quer aparecer nas solicitações e no registro de alterações.</span>
+        </div>
+        <div class="fa-acoes">
+          <button id="n-sair" class="btn-ghost dark" type="button">Sair</button>
+          <button id="n-salvar" class="fa-btn" type="button">Salvar nome</button>
+        </div>
+        <p class="hint" id="n-status" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="modal hidden" id="modal-edit">
   <div class="modal-box">
     <h2>Editar contato</h2>
@@ -502,6 +522,6 @@
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="mapa.js?v=ea6778bc"></script>
-<script src="admin.js?v=b22827dc"></script>
+<script src="admin.js?v=2bf1ca5d"></script>
 </body>
 </html>
