@@ -2027,8 +2027,12 @@ $('btn-sair').onclick = async () => {
   refresh();
 };
 
-/* ---- árvore de locais do pedido (comarca > fórum > unidade > setor) ---- */
-let pedSel = new Set(), pedForumAberto = '', pedUnidAberta = '';
+/* ---- árvore de locais do pedido (comarcas > fóruns > unidades > setores) ----
+   A lista mostra o diretório inteiro, não uma comarca por vez: o pedido pode
+   crescer para vários locais, e quem decide o recorte é quem marca. O filtro
+   existe porque são 69 comarcas — rolar até Cachoeiro não é navegação. */
+let pedSel = new Set();
+let pedComAberto = new Set(), pedForumAberto = new Set(), pedUnidAberta = new Set();
 const chavePed = (nivel, id) => nivel + ':' + id;
 // Acesso acima cobre o que está abaixo: comarca liberada inclui os fóruns,
 // as unidades e os setores dela. A marca da árvore usa a mesma regra de
@@ -2051,12 +2055,21 @@ function pedDescendentes(com) {
   return fora;
 }
 function preencherLocais() {
-  const sel = $('p-comarca');
-  sel.innerHTML = (H.comarcas || []).filter(m => !ehOrgao(m))
-    .map(c => `<option value="${c.id}">${esc(c.nome)} (${c.qtdContatos || 0}${(c.qtdContatos || 0) === 1 ? " contato" : " contatos"})</option>`).join('');
-  sel.onchange = renderArvore;
-  pedSel = new Set(); pedForumAberto = ''; pedUnidAberta = '';
+  pedSel = new Set();
+  pedComAberto = new Set(); pedForumAberto = new Set(); pedUnidAberta = new Set();
+  const campo = $('p-filtro');
+  if (campo) {
+    campo.value = '';
+    // `oninput`, não `onchange`: filtrar 69 comarcas enquanto digita é o uso.
+    campo.oninput = () => renderArvore();
+  }
   renderArvore();
+}
+function pedComarcasVisiveis() {
+  const termo = normBusca($('p-filtro') ? $('p-filtro').value : '');
+  return (H.comarcas || []).filter(m => !ehOrgao(m) &&
+    (!termo || normBusca(m.nome).indexOf(termo) >= 0))
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 }
 function pedLinha(nivel, id, nome, detalhe, extraCls, temFilhos, aberto, onAbrir) {
   const k = chavePed(nivel, id);
@@ -2106,52 +2119,106 @@ function pedLinha(nivel, id, nome, detalhe, extraCls, temFilhos, aberto, onAbrir
 }
 function pedAlternar(nivel, id, marcado) {
   const k = chavePed(nivel, id);
-  const com = encontrarComarca($('p-comarca').value);
   if (marcado) {
-    if (nivel === 'comarca' && com) pedDescendentes(com).forEach(x => pedSel.delete(x));
-    if (nivel === 'forum' && com) {
-      const f = (com.foruns || []).find(x => String(x.id) === String(id));
-      (f && f.nos || []).forEach(u => {
+    // Marcar um nível apaga os descendentes já marcados: o pedido não precisa
+    // repetir o que o nível acima já inclui.
+    if (nivel === 'comarca') {
+      const com = encontrarComarca(id);
+      if (com) pedDescendentes(com).forEach(x => pedSel.delete(x));
+    } else if (nivel === 'forum') {
+      const f = encontrarForum(id);
+      ((f && f.nos) || []).forEach(u => {
         pedSel.delete(chavePed('unidade', u.id));
         (u.filhos || []).forEach(s => pedSel.delete(chavePed('setor', s.id)));
       });
-    }
-    if (nivel === 'unidade' && com) {
-      (com.foruns || []).forEach(f => (f.nos || []).forEach(u => {
-        if (String(u.id) === String(id)) (u.filhos || []).forEach(s => pedSel.delete(chavePed('setor', s.id)));
-      }));
+    } else if (nivel === 'unidade') {
+      const ach = acharUnidade(id);
+      ((ach && ach.no && ach.no.filhos) || []).forEach(s => pedSel.delete(chavePed('setor', s.id)));
     }
     pedSel.add(k);
   } else pedSel.delete(k);
-  renderArvore();
+  renderArvore(true);
 }
-function renderArvore() {
+function atualizarContagemPed() {
+  const n = pedSel.size;
+  $('ped-sel-count').textContent = n ? `(${n} selecionado${n === 1 ? '' : 's'})` : '';
+  const alvo = $('ped-comarcas-n');
+  if (!alvo) return;
+  const total = (H.comarcas || []).filter(m => !ehOrgao(m)).length;
+  const vis = pedComarcasVisiveis().length;
+  alvo.textContent = (!total || vis === total) ? plur(total, 'comarca', 'comarcas')
+    : `${vis} de ${total} comarcas`;
+}
+function renderArvore(manterRolagem) {
   const box = $('p-arvore');
-  const com = encontrarComarca($('p-comarca') && $('p-comarca').value);
-  if (!com) { box.textContent = 'Selecione uma comarca.'; return; }
+  if (!box) return;
+  const top = manterRolagem ? box.scrollTop : 0;
   box.textContent = '';
-  const detC = `${(com.foruns || []).length} fórum(ns) • ${com.qtdContatos || 0} contato(s)`;
-  box.appendChild(pedLinha('comarca', com.id, com.nome + ' (inteira)', detC, '', false));
-  (com.foruns || []).forEach(f => {
-    const abertoF = String(pedForumAberto) === String(f.id);
-    box.appendChild(pedLinha('forum', f.id, f.nome + ' (' + (f.qtdContatos || 0) + ((f.qtdContatos || 0) === 1 ? ' contato)' : ' contatos)'), null, '', true, abertoF,
-      () => { pedForumAberto = abertoF ? '' : f.id; renderArvore(); }));
-    if (abertoF) (f.nos || []).forEach(u => {
-      const abertoU = String(pedUnidAberta) === String(u.id);
-      const disU = u.selecionavelAcesso === false;
-      const linhaU = pedLinha('unidade', u.id, u.nome, null, 'fa-loc--sub', (u.filhos || []).length > 0, abertoU,
-        () => { pedUnidAberta = abertoU ? '' : u.id; renderArvore(); });
-      if (disU) linhaU.querySelector('input').disabled = true;
-      box.appendChild(linhaU);
-      if (abertoU) (u.filhos || []).forEach(s => {
-        const linhaS = pedLinha('setor', s.id, s.nome, null, 'fa-loc--sub2', false);
-        if (s.selecionavelAcesso === false) linhaS.querySelector('input').disabled = true;
-        box.appendChild(linhaS);
+  const total = (H.comarcas || []).filter(m => !ehOrgao(m)).length;
+  const lista = pedComarcasVisiveis();
+  if (!total || !lista.length) {
+    const aviso = document.createElement('p');
+    aviso.className = 'fa-dica';
+    aviso.style.margin = '6px 4px';
+    aviso.textContent = total ? 'Nenhuma comarca com esse nome.' : 'Os locais não carregaram. Recarregue a página para tentar de novo.';
+    box.appendChild(aviso);
+    atualizarContagemPed();
+    return;
+  }
+  lista.forEach(com => {
+    const abertoC = pedComAberto.has(String(com.id));
+    const detC = `${plur((com.foruns || []).length, 'fórum', 'fóruns')} • ${plur(com.qtdContatos || 0, 'contato', 'contatos')}`;
+    const linhaC = pedLinha('comarca', com.id, com.nome, detC, 'fa-loc--comarca',
+      (com.foruns || []).length > 0, abertoC,
+      () => {
+        if (abertoC) pedComAberto.delete(String(com.id));
+        else pedComAberto.add(String(com.id));
+        renderArvore(true);
+      });
+    // Comarca sem contato não é pedível: o selo diz por quê, em vez de a linha
+    // parecer selecionável e o pedido não servir para nada.
+    if (!(com.qtdContatos || 0)) {
+      linhaC.querySelector('input').disabled = true;
+      linhaC.classList.add('fa-loc--liberado');
+      const sem = document.createElement('small');
+      sem.className = 'fa-loc-tag fa-loc-tag--vazio';
+      sem.textContent = 'sem contatos';
+      linhaC.querySelector('.fa-loc-body').appendChild(sem);
+    }
+    box.appendChild(linhaC);
+    if (!abertoC) return;
+    (com.foruns || []).forEach(f => {
+      const abertoF = pedForumAberto.has(String(f.id));
+      const temU = (f.nos || []).length > 0;
+      box.appendChild(pedLinha('forum', f.id, f.nome, plur(f.qtdContatos || 0, 'contato', 'contatos'),
+        'fa-loc--sub', temU, abertoF,
+        () => {
+          if (abertoF) pedForumAberto.delete(String(f.id));
+          else pedForumAberto.add(String(f.id));
+          renderArvore(true);
+        }));
+      if (!abertoF) return;
+      (f.nos || []).forEach(u => {
+        const abertoU = pedUnidAberta.has(String(u.id));
+        const linhaU = pedLinha('unidade', u.id, u.nome, null, 'fa-loc--sub2', (u.filhos || []).length > 0, abertoU,
+          () => {
+            if (abertoU) pedUnidAberta.delete(String(u.id));
+            else pedUnidAberta.add(String(u.id));
+            renderArvore(true);
+          });
+        if (u.selecionavelAcesso === false) linhaU.querySelector('input').disabled = true;
+        box.appendChild(linhaU);
+        if (!abertoU) return;
+        (u.filhos || []).forEach(s => {
+          const linhaS = pedLinha('setor', s.id, s.nome, null, 'fa-loc--sub3', false);
+          if (s.selecionavelAcesso === false) linhaS.querySelector('input').disabled = true;
+          box.appendChild(linhaS);
+        });
       });
     });
   });
-  const n = pedSel.size;
-  $('ped-sel-count').textContent = n ? `(${n} selecionado${n === 1 ? '' : 's'})` : '';
+  box.scrollTop = top;
+  atualizarContagemPed();
 }
 async function abrirPedidoNovo(modo) {
   if (!logado()) {
@@ -2854,10 +2921,17 @@ function pedPreselecionar(nivel, id) {
     });
   });
   if (!alvo || !comId) return false;
-  if ($('p-comarca')) $('p-comarca').value = comId;
+  // Abre o caminho inteiro até o nó pré-selecionado: com a lista completa, o
+  // alvo pode estar em qualquer comarca e fechado dentro de fórum/unidade.
   pedSel = new Set([chavePed(nivel, id)]);
-  pedForumAberto = forumId || ''; pedUnidAberta = unidId || '';
+  pedComAberto = new Set([String(comId)]);
+  pedForumAberto = new Set(forumId ? [String(forumId)] : []);
+  pedUnidAberta = new Set(unidId ? [String(unidId)] : []);
+  const campo = $('p-filtro');
+  if (campo) campo.value = '';
   renderArvore();
+  const marcado = $('p-arvore') && $('p-arvore').querySelector('.fa-loc-check:checked');
+  if (marcado && marcado.closest('.fa-loc')) marcado.closest('.fa-loc').scrollIntoView({ block: 'nearest' });
   return true;
 }
 function pedLigarBarra(){
