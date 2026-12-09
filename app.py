@@ -49,6 +49,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import sqlite3
 import threading
@@ -2403,6 +2404,45 @@ class Handler(BaseHTTPRequestHandler):
             finally:
                 con.close()
             return self._json({"ok": True, "nome": nome})
+        if u.path == "/api/me/conta":
+            # Identidade da conta não é dado do diretório: mesma exceção do
+            # cadastro, antes do bloqueio do demo. Só a própria conta muda.
+            uid = self._uid()
+            if not uid:
+                return self._json({"erro": "não autenticado"}, 403)
+            data = self._body()
+            con = get_db()
+            try:
+                dono = con.execute(
+                    "SELECT usuario, nome, ativo FROM usuarios WHERE id=?",
+                    (uid,)).fetchone()
+                if not dono or not dono["ativo"]:
+                    return self._json({"erro": "não autenticado"}, 403)
+                nome = " ".join(str(data.get("nome", dono["nome"]) or "").split())
+                usuario = str(
+                    data.get("usuario", dono["usuario"]) or "").strip().lower()
+                if len(nome) < 2:
+                    return self._json({"erro": "informe seu nome completo"}, 400)
+                if len(nome) > 120:
+                    return self._json(
+                        {"erro": "nome longo demais (máximo 120 caracteres)"}, 400)
+                if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{2,39}", usuario):
+                    return self._json(
+                        {"erro": "nome de usuário inválido: use 3 a 40 caracteres,"
+                                 " letras sem acento, números, ponto, hífen ou _"}, 400)
+                if usuario != dono["usuario"]:
+                    tomado = con.execute(
+                        "SELECT 1 FROM usuarios WHERE lower(usuario)=? AND id<>?",
+                        (usuario, uid)).fetchone()
+                    if tomado:
+                        return self._json(
+                            {"erro": "esse nome de usuário já está em uso"}, 409)
+                con.execute("UPDATE usuarios SET nome=?, usuario=? WHERE id=?",
+                            (nome, usuario, uid))
+                con.commit()
+            finally:
+                con.close()
+            return self._json({"ok": True, "nome": nome, "usuario": usuario})
         if self._bloqueio_demo():
             return self._json(
                 {"erro": "modo demonstração: somente leitura"}, 403)
