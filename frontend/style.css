@@ -163,6 +163,9 @@ body[data-theme="dark"] .fa-loc-body .fa-loc-tag{background:#064e3b;border-color
 .fa-loc--comarca .fa-nome-btn:hover{background:transparent;color:#1d4ed8;text-decoration:underline}
 .fa-loc--comarca.fa-loc--liberado,.fa-loc--comarca.fa-loc--liberado:hover{background:#f8fafc}
 .fa-loc--comarca.fa-loc--liberado .fa-nome-btn{color:#64748b}
+.fa-loc--orgao{border-color:#c7d2fe;background:#f8faff}
+.fa-loc--orgao .fa-nome-btn{font-weight:700}
+.fa-loc--orgao.fa-loc--liberado,.fa-loc--orgao.fa-loc--liberado:hover{background:#f1f5f9}
 .fa-loc--sub3{padding-left:92px}
 .fa-loc-body .fa-loc-tag--vazio{background:#f1f5f9;border-color:#cbd5e1;color:#475569}
 @media(max-width:700px){.fa-loc--sub{padding-left:26px}.fa-loc--sub2{padding-left:44px}.fa-loc--sub3{padding-left:60px}}

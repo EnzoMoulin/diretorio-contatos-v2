@@ -250,6 +250,21 @@ class TestHerancaSede(unittest.TestCase):
 
     def test_acesso_na_unidade_sem_forum_cobre_o_setor(self):
         r = self._setor()
+        tipo = self.con.execute("SELECT tipo FROM comarcas WHERE id=?",
+                                (r["c"],)).fetchone()[0]
+        self.assertEqual(str(tipo).upper(), "ORGAO")
+        # A Sede é raiz pedível como qualquer comarca: 'comarca' em M1 libera
+        # a unidade e o setor abaixo; o que muda é só o rótulo (órgão).
+        self.con.execute(
+            "INSERT INTO acessos (usuario_id, nivel, alvo_id)"
+            " VALUES (?,'comarca',?)", (self.uid, r["c"]))
+        self.con.commit()
+        self.assertTrue(self.h._cobre(self.con, self.uid, "unidade", r["u"]))
+        self.assertTrue(self.h._cobre(self.con, self.uid, "setor", r["s"]))
+        self.assertEqual(app.rotulo_nivel_escopo(
+            {"nivel": "comarca", "nome": "Sede Administrativa", "orgao": True}),
+            "órgão")
+        self.con.execute("DELETE FROM acessos WHERE usuario_id=?", (self.uid,))
         self.con.execute(
             "INSERT INTO acessos (usuario_id, nivel, alvo_id)"
             " VALUES (?,'unidade',?)", (self.uid, r["u"]))
