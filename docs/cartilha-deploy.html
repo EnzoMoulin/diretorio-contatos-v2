@@ -32,7 +32,7 @@
               border:0.7pt solid #9aa5a2; border-radius:2pt; background:#fff}
   .cols{columns:2; column-gap:16pt}
   .pillw{background:#fdf6e8; border-color:#ead7ac; color:#8a5c07}
-  @media print{ .sig{margin-top:8pt; padding-top:4pt;} }
+  @media print{ table{font-size:8.6pt;} td,th{padding:3pt 5pt;} .sec{margin-top:10pt;} .step{margin-bottom:8pt;} .sig{margin-top:4pt; padding-top:2pt;} }
 </style>
 </head>
 <body>
@@ -100,8 +100,8 @@
 <!-- ================= 2 ================= -->
 <section class="sec">
   <div class="sec-head"><span class="sec-num">02</span><h2>Decisões que precisam estar tomadas</h2><span class="tag">antes do clique</span></div>
-  <p>Três escolhas mudam o comportamento do ambiente publicado. Elas já estão refletidas em
-  <span class="mono">render.yaml</span>; confirme se continuam valendo antes de aplicar.</p>
+  <p>Quatro escolhas mudam o comportamento do ambiente publicado. As três primeiras já estão refletidas em
+  <span class="mono">render.yaml</span>; a última é opcional e se define no painel. Confirme se continuam valendo antes de aplicar.</p>
 
   <div class="step"><div class="n">A</div><div class="b">
     <h4>Quem é administrador</h4>
@@ -130,6 +130,17 @@
     <span class="mono">EMAIL_FROM</span> no painel, nada é enviado — e a aprovação não falha.
     <span class="mono">EMAIL_PROVEDOR=resend</span> troca o provedor.</p>
     <p><b>Decisão:</b> publicar sem e-mail (padrão) ou configurar a chave neste mesmo passo.</p>
+  </div></div>
+
+  <div class="step"><div class="n">D</div><div class="b">
+    <h4>Quem pode entrar por domínio (opcional)</h4>
+    <p>Com <span class="mono">DOMINIOS_PERMITIDOS</span> vazio (o padrão do demo), qualquer conta Google entra
+    como visitante. Preenchido — por exemplo, <span class="mono">tjes.jus.br</span> —, o servidor recusa e-mail
+    fora da lista <b>antes de criar a conta</b>; a allowlist de admin não fura a regra, então o e-mail de
+    <span class="mono">ADMIN_EMAILS</span> também precisa pertencer ao domínio.</p>
+    <p><b>Decisão do demo:</b> deixar vazio, para o recrutador entrar. Num deploy institucional, preencher com o
+    domínio do órgão no painel do Render e desligar <span class="mono">DEMO_LOGIN</span>; os atalhos de
+    demonstração e o login local não passam por essa regra.</p>
   </div></div>
 </section>
 
@@ -283,6 +294,7 @@
   <table>
     <tr><th style="width:24%">Variável</th><th style="width:18%">Onde vive</th><th style="width:12%">Obrigatória</th><th>Função</th></tr>
     <tr><td class="mono">ADMIN_EMAILS</td><td>painel Render</td><td>sim</td><td>allowlist de administradores</td></tr>
+    <tr><td class="mono">DOMINIOS_PERMITIDOS</td><td>painel Render</td><td>não</td><td>lista de domínios institucionais; vazio = demo aberto</td></tr>
     <tr><td class="mono">APP_BASE_URL</td><td>painel Render</td><td>sim</td><td>URL pública usada em links e no login</td></tr>
     <tr><td class="mono">GOOGLE_CLIENT_JSON</td><td>painel Render (segredo)</td><td>sim</td><td>credencial OAuth tipo web</td></tr>
     <tr><td class="mono">LOCAL_LOGIN</td><td>render.yaml</td><td>sim (0)</td><td>desliga usuário/senha local em produção</td></tr>
@@ -290,13 +302,14 @@
     <tr><td class="mono">SIMULACAO_AUTO_APROVAR</td><td>render.yaml</td><td>sim (0 — somente leitura)</td><td>1 aprova pedidos na hora; 0 exige aprovação do admin</td></tr>
     <tr><td class="mono">PYTHON_VERSION</td><td>render.yaml</td><td>sim</td><td>fixa a versão do Python do runtime</td></tr>
     <tr><td class="mono">NOTIFY_EMAILS</td><td>painel Render</td><td>não</td><td>destinatários de avisos internos</td></tr>
-    <tr><td class="mono">GOOGLE_TEST_EMAILS</td><td>painel Render</td><td>não</td><td>contas liberadas em modo de teste local</td></tr>
     <tr><td class="mono">EMAIL_API_KEY · EMAIL_FROM · EMAIL_PROVEDOR</td><td>painel Render (segredo)</td><td>não</td><td>e-mail por API HTTP (Brevo ou Resend)</td></tr>
   </table>
   <p class="foot-note"><strong>Regra de ouro:</strong> segredo nunca entra no repositório. O que está versionado é
-  apenas o desenho do serviço; credencial vive no painel.</p>
+  apenas o desenho do serviço; credencial vive no painel. No modo <b>Teste</b> do OAuth, o Google limita o login
+  aos <b>test users</b> cadastrados no Google Cloud — isso é do Google, não uma variável do app.</p>
   <div class="sig">
-    Cartilha de deploy do Diretório de Contatos v2 · Enzo Francisco Costa Dadalto Moulin · 06 de novembro de 2026.
+    Cartilha de deploy do Diretório de Contatos v2 · Enzo Francisco Costa Dadalto Moulin · 06 de novembro de 2026
+    · atualizada em 10 de dezembro de 2026.
   </div>
 </section>
 

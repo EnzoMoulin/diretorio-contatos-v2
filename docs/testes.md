@@ -15,7 +15,10 @@ python3 -m unittest discover -s tests -t . -v                       # noutra
 `unittest`, não do processo que está servindo — exportar só no servidor deixa a
 contagem diferente da esperada. O `medir-modos-testes.sh` roda as três pernas de
 uma vez e é a ferramenta certa quando o número precisa ser remedido de propósito,
-não para conferir o estado a cada mudança.
+não para conferir o estado a cada mudança. O contrato do `usuario_google` em
+`TestUsuarios.test_lista_e_ativo` também cobre `DOMINIOS_PERMITIDOS`: vazio deixa
+entrar; preenchido recusa e-mail de fora com `motivo='dominio'` e aceita o domínio
+listado. O bloco vive dentro do caso existente para a contagem de 102 não mudar.
 
 Os módulos são os `tests/test_*.py` — 18 arquivos — mais `tests/base.py`, que traz
 o `setUp` de banco temporário compartilhado. A lista não é copiada aqui de
