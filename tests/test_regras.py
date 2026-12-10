@@ -118,6 +118,66 @@ class TestPedido(unittest.TestCase):
             con.commit()
             con.close()
 
+        # --- primeiro acesso: conta nova (sem nome) precisa completar o
+        # cadastro — o pedido responde 400, a escrita em contato é barrada e o
+        # POST /api/me/nome normaliza o nome e fecha o cadastro. ---
+        con = sqlite3.connect(DB)
+        con.row_factory = sqlite3.Row
+        marco = notif_marco()
+        uid_novo = None
+        try:
+            con.execute(
+                "DELETE FROM acessos WHERE usuario_id IN "
+                "(SELECT id FROM usuarios WHERE lower(email)=?)",
+                ("t-cadastro@exemplo.jus.br",))
+            con.execute("DELETE FROM usuarios WHERE lower(email)=?",
+                        ("t-cadastro@exemplo.jus.br",))
+            con.commit()
+            linha, motivo = app.usuario_google(con, "t-cadastro@exemplo.jus.br", "")
+            self.assertIsNone(motivo)
+            uid_novo = linha["id"]
+            con.execute("UPDATE usuarios SET senha_sha256=? WHERE id=?",
+                        (app.gerar_hash("senha-teste-123"), uid_novo))
+            con.commit()
+            st, sess = api("POST", "/api/login",
+                           {"usuario": linha["usuario"],
+                            "senha": "senha-teste-123"})
+            self.assertEqual(st, 200, sess)
+            tok = sess["token"]
+
+            st, me = api("GET", "/api/me", token=tok)
+            self.assertEqual((st, me["precisa_nome"], me["escopo"],
+                              me["perfil"]["papel"]),
+                             (200, True, [], "Visitante"))
+
+            # antes do cadastro: pedir acesso responde 400 e a escrita em
+            # contato é barrada (sem escopo).
+            st, _ = api("POST", "/api/pedidos", {}, token=tok)
+            self.assertEqual(st, 400)
+            contato_qualquer = con.execute(
+                "SELECT id FROM contatos ORDER BY id LIMIT 1").fetchone()[0]
+            st, _ = api("PUT", f"/api/contatos/{contato_qualquer}",
+                        {"nome": "X"}, token=tok)
+            self.assertEqual(st, 403)
+
+            # o cadastro normaliza espaços e o precisa_nome desaparece.
+            st, corpo = api("POST", "/api/me/nome",
+                            {"nome": "  Nome   Sobrenome "}, token=tok)
+            self.assertEqual(st, 200, corpo)
+            self.assertEqual(corpo["nome"], "Nome Sobrenome")
+            st, me = api("GET", "/api/me", token=tok)
+            self.assertEqual((me["precisa_nome"], me["nome"]),
+                             (False, "Nome Sobrenome"))
+        finally:
+            if uid_novo:
+                con.execute("DELETE FROM acessos WHERE usuario_id=?", (uid_novo,))
+                con.execute("DELETE FROM pedidos WHERE lower(email)=?",
+                            ("t-cadastro@exemplo.jus.br",))
+                con.execute("DELETE FROM usuarios WHERE id=?", (uid_novo,))
+            con.commit()
+            con.close()
+            notif_limpar(marco)
+
     def test_admin_pede_admin_400(self):
         st, corpo = api("POST", "/api/pedidos",
                         {"nome": "T", "admin": True}, token=self.tok)
@@ -499,10 +559,18 @@ class TestBuscaBackup(unittest.TestCase):
 class TestUsuarios(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # A política de domínio é testada explicitamente no fim do caso; o
+        # resto da suíte roda com a entrada aberta, como o demo.
+        cls._dominios_originais = app.DOMINIOS_PERMITIDOS
+        app.DOMINIOS_PERMITIDOS = set()
         st, corpo = api("POST", "/api/login",
                         {"usuario": "admin", "senha": "admin123"})
         assert st == 200, corpo
         cls.tok = corpo["token"]
+
+    @classmethod
+    def tearDownClass(cls):
+        app.DOMINIOS_PERMITIDOS = cls._dominios_originais
 
     def test_lista_e_ativo(self):
         con = sqlite3.connect(DB)
@@ -612,6 +680,148 @@ class TestUsuarios(unittest.TestCase):
                         {"nome": "Rev Teste", "usuario": "com espaço"},
                         token=tok2)
             self.assertEqual(st, 400)
+
+            # --- primeiro acesso do usuário interno: o contrato de
+            # usuario_google — criação, idempotência, nome do userinfo e
+            # allowlist. É a função real do callback, sem INSERT. ---
+            con = sqlite3.connect(DB)
+            con.row_factory = sqlite3.Row
+            criados = []
+            try:
+                for e in ("t-primeiro@exemplo.jus.br", "t-vazio@exemplo.jus.br",
+                          "t-promo@exemplo.jus.br", "t-pend@exemplo.jus.br",
+                          "t-lista@exemplo.jus.br", "t-lista-2@exemplo.jus.br",
+                          "t-fora@outro.exemplo",
+                          "t-dominio@permitido.exemplo"):
+                    con.execute(
+                        "DELETE FROM acessos WHERE usuario_id IN "
+                        "(SELECT id FROM usuarios WHERE lower(email)=?)", (e,))
+                    con.execute(
+                        "DELETE FROM usuarios WHERE lower(email)=?", (e,))
+                con.commit()
+
+                # conta nova nasce aprovada, visitante, com o nome do userinfo
+                # e sem nenhum escopo.
+                linha, motivo = app.usuario_google(
+                    con, "t-primeiro@exemplo.jus.br", "Nome Do Google")
+                self.assertIsNone(motivo)
+                criados.append(linha["id"])
+                self.assertEqual(linha["aprovado"], 1)
+                self.assertEqual(linha["admin"], 0)
+                self.assertEqual(linha["nome"], "Nome Do Google")
+                self.assertEqual(con.execute(
+                    "SELECT COUNT(*) FROM acessos WHERE usuario_id=?",
+                    (linha["id"],)).fetchone()[0], 0)
+
+                # idempotência: o mesmo e-mail devolve a MESMA conta e não
+                # sobrescreve o nome já salvo.
+                linha2, motivo2 = app.usuario_google(
+                    con, "t-primeiro@exemplo.jus.br", "Outro Nome")
+                self.assertIsNone(motivo2)
+                self.assertEqual(linha2["id"], linha["id"])
+                self.assertEqual(linha2["nome"], "Nome Do Google")
+
+                # sem nome no userinfo a conta nasce sem cadastro e o nome
+                # entra depois, pelo mesmo caminho do callback.
+                vazia, motivo_v = app.usuario_google(
+                    con, "t-vazio@exemplo.jus.br", "")
+                self.assertIsNone(motivo_v)
+                criados.append(vazia["id"])
+                self.assertEqual((vazia["nome"] or "").strip(), "")
+                preenchida, _ = app.usuario_google(
+                    con, "t-vazio@exemplo.jus.br", "Nome Depois")
+                self.assertEqual(preenchida["nome"], "Nome Depois")
+
+                # conta não aprovada não ganha sessão, mesmo com cadastro.
+                con.execute(
+                    "INSERT INTO usuarios (usuario, senha_sha256, aprovado,"
+                    " admin, email, nome) VALUES ('t-pend','x',0,0,"
+                    "'t-pend@exemplo.jus.br','')")
+                uid_pend = con.execute(
+                    "SELECT last_insert_rowid()").fetchone()[0]
+                criados.append(uid_pend)
+                con.commit()
+                pend, motivo_pend = app.usuario_google(
+                    con, "t-pend@exemplo.jus.br")
+                self.assertIsNone(pend)
+                self.assertEqual(motivo_pend, "pendente")
+
+                # A allowlist do teste é sintética: não depende do
+                # ADMIN_EMAILS do ambiente e não apaga a conta de ninguém
+                # que já exista no banco.
+                allow_antigo = app.ADMIN_EMAILS
+                app.ADMIN_EMAILS = {"t-lista@exemplo.jus.br",
+                                    "t-lista-2@exemplo.jus.br"}
+                try:
+                    # e-mail da allowlist: conta nova já nasce admin.
+                    nova_adm, _ = app.usuario_google(
+                        con, "t-lista@exemplo.jus.br", "Admin Da Lista")
+                    self.assertIsNotNone(nova_adm)
+                    assert nova_adm is not None
+                    criados.append(nova_adm["id"])
+                    self.assertEqual(nova_adm["admin"], 1)
+
+                    # promoção: quem já tinha conta sem admin sobe ao chegar
+                    # com o e-mail da lista (ramo de conta existente).
+                    promo, _ = app.usuario_google(
+                        con, "t-promo@exemplo.jus.br", "Antes Da Lista")
+                    self.assertIsNotNone(promo)
+                    assert promo is not None
+                    criados.append(promo["id"])
+                    self.assertEqual(promo["admin"], 0)
+                    con.execute("UPDATE usuarios SET email=? WHERE id=?",
+                                ("t-lista-2@exemplo.jus.br", promo["id"]))
+                    con.commit()
+                    promovida, _ = app.usuario_google(
+                        con, "t-lista-2@exemplo.jus.br")
+                    self.assertEqual(promovida["id"], promo["id"])
+                    self.assertEqual(promovida["admin"], 1)
+                finally:
+                    app.ADMIN_EMAILS = allow_antigo
+
+                # --- política institucional: vazia = aberta (demo); com
+                # domínio, o servidor recusa e-mail de fora antes de criar ou
+                # devolver a conta, mesmo que ela já exista. ---
+                dominios_antigos = app.DOMINIOS_PERMITIDOS
+                app.DOMINIOS_PERMITIDOS = set()
+                try:
+                    aberta, motivo_aberta = app.usuario_google(
+                        con, "t-fora@outro.exemplo", "Visitante De Fora")
+                    self.assertIsNone(motivo_aberta)
+                    self.assertIsNotNone(aberta)
+                    assert aberta is not None
+                    criados.append(aberta["id"])
+
+                    app.DOMINIOS_PERMITIDOS = {"permitido.exemplo"}
+                    negada, motivo_negada = app.usuario_google(
+                        con, "t-fora@outro.exemplo", "Visitante De Fora")
+                    self.assertIsNone(negada)
+                    self.assertEqual(motivo_negada, "dominio")
+                    # a allowlist de admin não fura a política de domínio
+                    app.ADMIN_EMAILS = {"t-fora@outro.exemplo"}
+                    try:
+                        sem_admin, motivo_admin = app.usuario_google(
+                            con, "t-fora@outro.exemplo", "Admin De Fora")
+                        self.assertIsNone(sem_admin)
+                        self.assertEqual(motivo_admin, "dominio")
+                    finally:
+                        app.ADMIN_EMAILS = allow_antigo
+                    # o domínio autorizado continua entrando
+                    dentro, motivo_dentro = app.usuario_google(
+                        con, "t-dominio@permitido.exemplo", "Dentro Do Dominio")
+                    self.assertIsNone(motivo_dentro)
+                    self.assertIsNotNone(dentro)
+                    assert dentro is not None
+                    criados.append(dentro["id"])
+                finally:
+                    app.DOMINIOS_PERMITIDOS = dominios_antigos
+            finally:
+                for uid_c in set(criados):
+                    con.execute(
+                        "DELETE FROM acessos WHERE usuario_id=?", (uid_c,))
+                    con.execute("DELETE FROM usuarios WHERE id=?", (uid_c,))
+                con.commit()
+                con.close()
         finally:
             con = sqlite3.connect(DB)
             con.execute(

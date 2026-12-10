@@ -177,9 +177,15 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
     **administrador** (vê todos os locais) e **gestor de conteúdo** (vê o escopo
     liberado; no demo, Vitória é um exemplo). O servidor leva os dois a `403` em
     toda escrita — é o caminho de avaliação do painel sem depender do dono
-- **Portão de acesso (para avaliação)**: login por conta Google; qualquer conta
-  entra como visitante, e o `/admin` pode ser restrito à rede local com
-  `INTRANET_ONLY=1` (no demo público fica `0`, e o portão é o login).
+- **Portão de acesso (para avaliação)**: login por conta Google; com
+  `DOMINIOS_PERMITIDOS` vazio (o padrão do demo), qualquer conta entra como
+  visitante; preenchido (ex.: `tjes.jus.br`), só e-mails desses domínios entram —
+  a checagem é no servidor, antes de criar a conta; a allowlist `ADMIN_EMAILS`
+  também precisa ser do domínio. Os atalhos `DEMO_LOGIN` e `LOCAL_LOGIN` não
+  passam por essa regra: num deploy institucional, desligue-os. O `/admin`
+  pode ser restrito
+  à rede local com `INTRANET_ONLY=1` (no demo público fica `0`, e o portão é
+  o login).
   O demo público é **somente leitura** (`SIMULACAO_AUTO_APROVAR=0`): pedido de
   acesso fica pendente e só o dono aprova. Rodando localmente com
   `SIMULACAO_AUTO_APROVAR=1` a aprovação é automática, sinalizada na tela.
@@ -205,14 +211,13 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   "Contato provisório — validar vigência." na observação, que não filtrava, não ordenava e não expirava.
   Editar telefone ou e-mail marca o contato como `edição manual`, com a data do dia — é a confirmação
   humana do dado, e é ela que responde "esse ramal ainda vale?".
-- **Fila de reconfirmação (admin)**: o botão **Reconfirmar** lista os contatos com procedência
+- **Fila de reconfirmação**: o botão **Reconfirmar** lista os contatos com procedência
   registrada, do documento mais antigo para o mais novo, com a fonte e o mês ao lado. É a rotina de
   manutenção que o campo `vigente_desde` existe para permitir — os 43 do ofício de 2024 aparecem
-  primeiro porque são os mais prováveis de ter mudado. O botão é da administração: a fila é da base
-  inteira (329 dos 1.807 contatos) e a conferência no servidor exige escopo do setor, então um
-  usuário de escopo parcial abriria uma lista que o servidor recusaria em quase toda linha. Sem nada
-  para reconfirmar, o botão fica desabilitado e explica o motivo no `title` — antes o clique fechava
-  a caixa no mesmo gesto e parecia JavaScript quebrado.
+  primeiro porque são os mais prováveis de ter mudado. O recorte segue o escopo: o admin vê a base
+  inteira (329 dos 1.807 contatos); o gestor vê só os contatos dos locais que pode conferir, e o
+  servidor recusa 403 fora deles. Sem nada para reconfirmar, o botão fica desabilitado e explica o
+  motivo no `title` — antes o clique fechava a caixa no mesmo gesto e parecia JavaScript quebrado.
 - **Consulta pública** (`/`): **mapa clicável à esquerda como porta de entrada**
   (Leaflet + GeoJSON público do IBGE filtra por comarca) + **painel à direita**
   com busca global (alcança todos os níveis: nome, cargo, telefone, e-mail,
@@ -243,6 +248,8 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   Primeiro login entra como visitante; sem nome salvo, o cadastro o pede antes de
   abrir a tela, e o perfil de Administrador não é pedido
   pela tela: ele vem apenas da allowlist `ADMIN_EMAILS` do dono do ambiente.
+  Com `DOMINIOS_PERMITIDOS` preenchido, o login Google recusa e-mail fora da
+  lista antes de criar a conta; a allowlist de admin não abre exceção.
 - **Gestão dentro da consulta, com escopo por nível**: o usuário cria/edita/remove
   contatos só onde tem cobertura (comarca, fórum, unidade ou setor, com herança de
   cima); fora dela, só consulta. Ao lado de cada nível selecionado sem cobertura,
@@ -312,7 +319,10 @@ python3 -m unittest discover -s tests -t . -v   # com o servidor no ar
 cd tests/fumaca && npm ci && npx playwright install chromium && node smoke.mjs
 ```
 O botão de demonstração só aparece com `DEMO_LOGIN=1`; sem a flag, a rota
-`/api/demo-login` responde `404`. Os testes batem na API por HTTP e leem
+`/api/demo-login` responde `404`. A variável `DOMINIOS_PERMITIDOS` é opcional:
+vazia (o padrão do demo) mantém a entrada aberta; com `tjes.jus.br`, o login
+Google recusa e-mail de outro domínio antes de criar a conta. Os testes batem na
+API por HTTP e leem
 `SIMULACAO_AUTO_APROVAR`, `DEMO_LOGIN` e `ADMIN_EMAILS`
 do **ambiente de quem roda**, não do processo que serve. A contagem muda por perna
 (o `medir-modos-testes.sh` roda as três), medidas com Python 3.15.2:
@@ -341,10 +351,13 @@ em segundos, não no fim da suíte.
 
 ### Fumaça e acessibilidade (navegador real)
 Os testes de Python batem na API e conferem o HTML servido; não provam que o
-JavaScript monta a tela. Três scripts Playwright fazem isso num Chromium real, numa
-cópia temporária do app: o caminho completo (Reconfirmar → primeira linha da fila →
-CSV → gráfico) mais o que o visitante vê no modo somente leitura — **44
-verificações**; a fila vazia e o escopo parcial; e a acessibilidade medida — nome
+JavaScript monta a tela. Cinco scripts Playwright fazem isso num Chromium real,
+numa cópia temporária do app: o caminho completo (Reconfirmar → primeira linha da
+fila → CSV → gráfico) mais o que o visitante vê no modo somente leitura — **44
+verificações** no `smoke.mjs`; a fila vazia e a fila filtrada do gestor; a primeira entrada
+de quem abre o demo (consulta → portão → admin/gestor → pedido desligado); o
+primeiro acesso do usuário interno (modal do nome → pedido de comarca → aprovação
+→ F5 em Minha gestão com edição liberada); e a acessibilidade medida — nome
 acessível, foco por Tab e contraste WCAG AA nos dois temas (10 checagens), que
 corrigiu três contrastes do tema escuro. O que cada script faz, o cache dos
 estáticos (`?v=`) e o bug que a fumaça pegou na primeira execução estão em
@@ -370,7 +383,9 @@ issue (problema) → branch → commits semânticos → PR ("Closes #N") → CI 
 | :--- | :--- |
 | job `testes (SIMULACAO_AUTO_APROVAR=1)` | os 102 casos no modo de avaliação, com fila e aprovação ativas |
 | job `testes (SIMULACAO_AUTO_APROVAR=0)` | os mesmos casos no modo do demo publicado (somente leitura) |
-| job `fumaça do admin (navegador real)` | 44 checagens em Chromium de verdade: Reconfirmar, fila vazia, escopo parcial |
+| job `fumaça do admin (navegador real)` | 44 checagens do `smoke.mjs` (Reconfirmar, CSV, gráfico) + fila vazia e fila filtrada do gestor no `smoke-fila` |
+| passo `fumaça da entrada`, no mesmo job | consulta pública → portão do demo → admin/gestor → formulário de pedido desligado |
+| passo `fumaça do primeiro acesso`, no mesmo job | modal do nome → pedido de comarca → aprovação em Solicitações → F5 em Minha gestão com edição liberada |
 | passo `acessibilidade medida`, no mesmo job | 10 checagens de nome acessível, foco por Tab e contraste WCAG AA nos dois temas |
 
 O workflow também confere o hash do screencast e as contagens declaradas antes de rodar a suíte:
@@ -389,7 +404,8 @@ repositório da v3, não aqui.
 ## Hospedagem (pôr no ar)
 Só stdlib: sem `pip install`. No Render (gratuito) o serviço nasce do
 `render.yaml` (`INTRANET_ONLY=0`, `LOCAL_LOGIN=0`, `SIMULACAO_AUTO_APROVAR=0`,
-`PORT` do ambiente, health check em `/healthz` — 200 sem tocar no banco, para seed
+`DOMINIOS_PERMITIDOS` vazio no demo, `PORT` do ambiente, health check em
+`/healthz` — 200 sem tocar no banco, para seed
 lento não ser lido como serviço morto). O passo a passo completo, as decisões e o
 checklist de validação estão na [cartilha de deploy](docs/cartilha-deploy.html)
 (também em PDF); aqui fica só o que muda a leitura do demo.

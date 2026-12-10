@@ -14,8 +14,9 @@ Como rodar:
     -> admin:   http://localhost:8000/admin  (login com Google)
 
 Autenticação: identidade via Google OAuth (sem senha, como o privado do v1).
-Entrada aberta: qualquer conta Google vira visitante; locais e gestão saem
-por aprovação do administrador. SIMULACAO_AUTO_APROVAR=1 aprova o pedido na
+Entrada aberta por padrão: qualquer conta Google vira visitante; com
+DOMINIOS_PERMITIDOS definido, só e-mails desses domínios entram. Locais e
+gestão saem por aprovação do administrador. SIMULACAO_AUTO_APROVAR=1 aprova o pedido na
 hora (é o modo da execução local e dos testes); o demo público sobe com 0, ou
 seja, somente leitura. Admin vem só da allowlist ADMIN_EMAILS (vazia =
 ninguém é admin). Intranet representada: /admin só abre de localhost/rede local
@@ -85,6 +86,22 @@ SIMULACAO_AUTO_APROVAR = os.environ.get("SIMULACAO_AUTO_APROVAR", "0") == "1"
 ADMIN_EMAILS = {
     e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()
 }
+
+# Política institucional opcional: vazia (padrão do demo) = entrada aberta;
+# com domínios, só e-mails deles passam no login Google. A checagem é feita no
+# servidor, dentro de usuario_google(), antes de criar ou devolver a conta.
+DOMINIOS_PERMITIDOS = {
+    d.strip().lower().lstrip("@")
+    for d in re.split(r"[,;]", os.environ.get("DOMINIOS_PERMITIDOS", ""))
+    if d.strip().lstrip("@")
+}
+if DOMINIOS_PERMITIDOS:
+    _admins_fora = sorted(
+        e for e in ADMIN_EMAILS
+        if e.rsplit("@", 1)[-1] not in DOMINIOS_PERMITIDOS)
+    if _admins_fora:
+        print("AVISO: ADMIN_EMAILS fora de DOMINIOS_PERMITIDOS; essas contas "
+              "não conseguirão entrar: " + ", ".join(_admins_fora))
 
 # Base pública do app (links em e-mails). Em hospedagem, definir APP_BASE_URL
 # com a URL pública (ex. https://diretorio-contatos-v2.onrender.com).
@@ -245,12 +262,9 @@ LOCAL_LOGIN = os.environ.get("LOCAL_LOGIN", "1") == "1"
 # enxerga tudo e leva 403 em qualquer escrita. Desligada por padrão; o
 # render.yaml liga no demo público.
 DEMO_LOGIN = os.environ.get("DEMO_LOGIN", "0") == "1"
-
-GOOGLE_TEST_EMAILS = {
-    e.strip().lower()
-    for e in os.environ.get("GOOGLE_TEST_EMAILS", "").replace(";", ",").split(",")
-    if e.strip()
-}
+if DOMINIOS_PERMITIDOS and (DEMO_LOGIN or LOCAL_LOGIN):
+    print("AVISO: atalhos de login local/demonstração ativos; eles não passam "
+          "por DOMINIOS_PERMITIDOS.")
 
 
 def aprovar_pedido(con, pid, automatico=False, autor_id=None):
@@ -493,8 +507,8 @@ SEED = [
 ]
 
 SENHA_INICIAL = "bemvindo123"
-# Domínio institucional fictício: equivale à checagem de e-mail institucional
-# do sistema original (lá, sessão Google + intranet; aqui, login + domínio).
+# Domínio fictício das contas do seed/demo. A checagem de e-mail institucional
+# de verdade é DOMINIOS_PERMITIDOS, no login Google (vazia = demo aberto).
 DOMINIO_INSTITUCIONAL = "exemplo.jus.br"
 
 
@@ -1470,12 +1484,18 @@ def usuario_google(con, email, nome=""):
     vem exclusivamente da allowlist ADMIN_EMAILS. `motivo` é a recusa: conta
     desativada (`ativo=0`) ou não aprovada não ganha sessão, tenha ela cadastro
     ou não — a checagem mora aqui para o callback não depender de o e-mail ser
-    inédito.
+    inédito. E-mail fora de DOMINIOS_PERMITIDOS é recusado com motivo
+    `dominio` antes de qualquer criação ou promoção; a allowlist de admin não
+    abre exceção para a política institucional.
 
     O nome completo vem do `userinfo` do Google e é gravado no cadastro: é o
     que o administrador lê nas solicitações. Nunca sobrescreve um nome já
     salvo — quem corrigiu o próprio nome na tela de cadastro manda.
     """
+    if DOMINIOS_PERMITIDOS:
+        dominio = str(email or "").strip().lower().rsplit("@", 1)[-1]
+        if dominio not in DOMINIOS_PERMITIDOS:
+            return None, "dominio"
     nome = " ".join(str(nome or "").split())[:120]
     linha = con.execute(
         "SELECT * FROM usuarios WHERE lower(email)=?", (email,)).fetchone()
@@ -1837,6 +1857,12 @@ class Handler(BaseHTTPRequestHandler):
                     con.close()
                     return self._page(403, "Acesso desativado",
                                       "Sua conta foi desativada pelo administrador.")
+                if motivo == "dominio":
+                    con.close()
+                    return self._page(
+                        403, "E-mail fora do domínio institucional",
+                        "Use uma conta de e-mail institucional autorizada para "
+                        "entrar no acesso administrativo.")
                 if motivo == "pendente":
                     con.close()
                     return self._page(403, "Aguardando aprovação",

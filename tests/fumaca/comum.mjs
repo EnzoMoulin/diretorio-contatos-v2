@@ -43,8 +43,8 @@ export async function esperar(url, limiteMs = 40000) {
 }
 
 /** Cópia mínima do app: o que o servidor lê em tempo de execução. */
-export function copiarApp() {
-  const destino = mkdtempSync(join(tmpdir(), 'dc2-a11y-'));
+export function copiarApp(prefixo = 'dc2-a11y-') {
+  const destino = mkdtempSync(join(tmpdir(), prefixo));
   for (const nome of ['app.py', 'seed_mascarado.json']) {
     cpSync(join(RAIZ, nome), join(destino, nome));
   }
@@ -52,7 +52,7 @@ export function copiarApp() {
   return destino;
 }
 
-export async function subirServidor(pasta, auto = true, aoFalhar = () => {}) {
+export async function subirServidor(pasta, auto = true, aoFalhar = () => {}, extras = {}) {
   const porta = await porta_livre();
   const proc = spawn(PYTHON, ['app.py'], {
     cwd: pasta,
@@ -63,7 +63,8 @@ export async function subirServidor(pasta, auto = true, aoFalhar = () => {}) {
       LOCAL_LOGIN: '1',
       SIMULACAO_AUTO_APROVAR: auto ? '1' : '0',
       ADMIN_EMAILS: 'dono@exemplo.jus.br',
-      INTRANET_ONLY: '1'
+      INTRANET_ONLY: '1',
+      ...extras
     },
     stdio: ['ignore', 'pipe', 'pipe']
   });
