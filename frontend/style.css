@@ -723,7 +723,7 @@ body[data-theme="dark"] .tooltip-premium small{color:#cbd5e1}
 .fc-print-footer{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:22px;padding-top:16px;border-top:1px solid #e2e8f0}
 .fc-print-footer .fc-btn{min-height:42px;display:inline-flex;align-items:center;justify-content:center;padding-inline:18px}
 
-/* reconfirmar: fila de manutenção da procedência (admin) */
+/* reconfirmar: fila de manutenção da procedência (admin e gestor) */
 /* barra de ações do painel: abaixo da busca, alinhada à direita e separada dela
    — antes o Reconfirmar ficava dentro da barra de busca e parecia colado nela */
 .fc-panel-bar{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}

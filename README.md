@@ -205,14 +205,13 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   "Contato provisório — validar vigência." na observação, que não filtrava, não ordenava e não expirava.
   Editar telefone ou e-mail marca o contato como `edição manual`, com a data do dia — é a confirmação
   humana do dado, e é ela que responde "esse ramal ainda vale?".
-- **Fila de reconfirmação (admin)**: o botão **Reconfirmar** lista os contatos com procedência
+- **Fila de reconfirmação**: o botão **Reconfirmar** lista os contatos com procedência
   registrada, do documento mais antigo para o mais novo, com a fonte e o mês ao lado. É a rotina de
   manutenção que o campo `vigente_desde` existe para permitir — os 43 do ofício de 2024 aparecem
-  primeiro porque são os mais prováveis de ter mudado. O botão é da administração: a fila é da base
-  inteira (329 dos 1.807 contatos) e a conferência no servidor exige escopo do setor, então um
-  usuário de escopo parcial abriria uma lista que o servidor recusaria em quase toda linha. Sem nada
-  para reconfirmar, o botão fica desabilitado e explica o motivo no `title` — antes o clique fechava
-  a caixa no mesmo gesto e parecia JavaScript quebrado.
+  primeiro porque são os mais prováveis de ter mudado. O recorte segue o escopo: o admin vê a base
+  inteira (329 dos 1.807 contatos); o gestor vê só os contatos dos locais que pode conferir, e o
+  servidor recusa 403 fora deles. Sem nada para reconfirmar, o botão fica desabilitado e explica o
+  motivo no `title` — antes o clique fechava a caixa no mesmo gesto e parecia JavaScript quebrado.
 - **Consulta pública** (`/`): **mapa clicável à esquerda como porta de entrada**
   (Leaflet + GeoJSON público do IBGE filtra por comarca) + **painel à direita**
   com busca global (alcança todos os níveis: nome, cargo, telefone, e-mail,
@@ -344,7 +343,7 @@ Os testes de Python batem na API e conferem o HTML servido; não provam que o
 JavaScript monta a tela. Cinco scripts Playwright fazem isso num Chromium real,
 numa cópia temporária do app: o caminho completo (Reconfirmar → primeira linha da
 fila → CSV → gráfico) mais o que o visitante vê no modo somente leitura — **44
-verificações** no `smoke.mjs`; a fila vazia e o escopo parcial; a primeira entrada
+verificações** no `smoke.mjs`; a fila vazia e a fila filtrada do gestor; a primeira entrada
 de quem abre o demo (consulta → portão → admin/gestor → pedido desligado); o
 primeiro acesso do usuário interno (modal do nome → pedido de comarca → aprovação
 → F5 em Minha gestão com edição liberada); e a acessibilidade medida — nome
@@ -373,7 +372,7 @@ issue (problema) → branch → commits semânticos → PR ("Closes #N") → CI 
 | :--- | :--- |
 | job `testes (SIMULACAO_AUTO_APROVAR=1)` | os 102 casos no modo de avaliação, com fila e aprovação ativas |
 | job `testes (SIMULACAO_AUTO_APROVAR=0)` | os mesmos casos no modo do demo publicado (somente leitura) |
-| job `fumaça do admin (navegador real)` | 44 checagens do `smoke.mjs` (Reconfirmar, CSV, gráfico) + fila vazia e escopo parcial no `smoke-fila` |
+| job `fumaça do admin (navegador real)` | 44 checagens do `smoke.mjs` (Reconfirmar, CSV, gráfico) + fila vazia e fila filtrada do gestor no `smoke-fila` |
 | passo `fumaça da entrada`, no mesmo job | consulta pública → portão do demo → admin/gestor → formulário de pedido desligado |
 | passo `fumaça do primeiro acesso`, no mesmo job | modal do nome → pedido de comarca → aprovação em Solicitações → F5 em Minha gestão com edição liberada |
 | passo `acessibilidade medida`, no mesmo job | 10 checagens de nome acessível, foco por Tab e contraste WCAG AA nos dois temas |

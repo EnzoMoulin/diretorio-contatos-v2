@@ -7,12 +7,14 @@
  * foram bug de tela:
  *
  *   1. fila vazia — o botão abria e fechava a caixa no mesmo gesto, sem texto;
- *   2. usuário de escopo parcial — a fila é da base inteira e o `conferir` no
- *      servidor exige escopo do setor, então a fila não é dele.
+ *   2. usuário de escopo parcial — a fila precisa existir, mas recortada pelo
+ *      escopo: o servidor recusa `conferir` fora dele, então a fila não pode
+ *      oferecer o que o servidor vai negar.
  *
  * Aqui o banco nasce vazio de vigência (todo `vigente_desde` em branco) e um
- * usuário de escopo parcial é criado antes do segundo boot. A preparação é
- * feita numa cópia descartável: nunca toca no `contatos.db` do dono.
+ * usuário de escopo parcial é criado antes do segundo boot. Depois do admin,
+ * M1 e M3 ganham vigência: o gestor de M1/M2 tem fila, mas só com M1. A
+ * preparação é feita numa cópia descartável: nunca toca no `contatos.db` do dono.
  *
  * Uso:
  *   cd tests/fumaca && node smoke-fila.mjs        (PW_HEADED=1 para ver)
@@ -177,18 +179,53 @@ print('vigentes restantes:', con.execute("SELECT COUNT(*) FROM contatos WHERE tr
     }
     await a.ctx.close();
 
-    // ---- 2) escopo parcial: a fila não é dele ----
-    console.log('\n2) usuário de escopo parcial (sem admin)');
+    // ---- 2) gestor de escopo parcial: a fila existe, mas recortada ----
+    console.log('\n2) gestor de escopo parcial (fila recortada)');
+    await servidor.parar();
+    const preparo2 = `
+import sqlite3
+con = sqlite3.connect('contatos.db')
+con.execute("""UPDATE contatos SET vigente_desde='2020-01-01'
+ WHERE setor_id IN (SELECT s.id FROM setores s
+   JOIN unidades u ON u.id=s.unidade_id
+   LEFT JOIN foruns f ON f.id=u.forum_id
+   WHERE COALESCE(f.comarca_id,u.comarca_id) IN ('M1','M3'))""")
+con.commit()
+for mid in ('M1','M3'):
+    n = con.execute("""SELECT COUNT(*) FROM contatos ct
+      JOIN setores s ON s.id=ct.setor_id
+      JOIN unidades u ON u.id=s.unidade_id
+      LEFT JOIN foruns f ON f.id=u.forum_id
+      WHERE COALESCE(f.comarca_id,u.comarca_id)=?
+        AND trim(ct.vigente_desde)<>''""", (mid,)).fetchone()[0]
+    print(mid + ':', n)
+`;
+    const saida2 = execFileSync(PYTHON, ['-c', preparo2], { cwd: copia }).toString().trim();
+    conferir(/M1: [1-9]/.test(saida2) && /M3: [1-9]/.test(saida2), saida2.replace(/\n/g, ' · '));
+    servidor = await subir(copia);
     const tokenParcial = await entrar(servidor.base, 'parcial', 'parcial123');
     const b = await abrirAdmin(navegador, servidor.base, tokenParcial,
       () => /parcial/.test((document.getElementById('who-line') || {}).textContent || ''));
     ok('a sessão parcial entra no /admin (é usuário interno, mas não admin)');
-    conferir(await b.pagina.locator('#fc-antigos').evaluate(x => x.classList.contains('hidden')),
-      'o botão Reconfirmar fica oculto para quem não vê todos os locais');
+    const botaoParcial = b.pagina.locator('#fc-antigos');
+    await botaoParcial.waitFor({ state: 'visible', timeout: 15000 });
+    ok('o botão Reconfirmar aparece para o gestor de escopo parcial');
+    const fila = await b.pagina.evaluate(() =>
+      contatosParaReconfirmar().map(i => ({ id: i.contato.id, comarca: i.comarcaId })));
+    conferir(fila.length > 0, 'a fila do gestor tem contatos do escopo (' + fila.length + ')');
+    conferir(fila.every(x => x.comarca === 'M1' || x.comarca === 'M2'),
+      'a fila não inclui contatos fora do escopo');
+    await botaoParcial.click();
+    await b.pagina.locator('#fc-busca-resultados').waitFor({ state: 'visible', timeout: 5000 });
+    const cabecalho = ((await b.pagina.locator('#fc-busca-resultados .fc-busca-cabecalho').textContent()) || '')
+      .replace(/\s+/g, ' ').trim();
+    conferir(/no seu escopo/.test(cabecalho), 'o cabeçalho declara o recorte: "' + cabecalho + '"');
+    const linhas = await b.pagina.locator('#fc-busca-resultados [data-reconf-i]').count();
+    conferir(linhas === fila.length, 'a caixa mostra a fila filtrada (' + linhas + ' de ' + fila.length + ')');
     conferir(b.erros.length === 0, 'nenhum erro de JS no console');
 
-    // O servidor continua aceitando conferir no escopo dele: é a primitiva que o
-    // v3 vai usar numa fila filtrada. A UI é que não oferece a fila da base.
+    // O servidor aceita conferir dentro do escopo e recusa fora; a fila usa o
+    // mesmo recorte, então o gestor não vê linha que o servidor negaria.
     const hier = await (await fetch(servidor.base + '/api/hierarquia')).json();
     const doEscopo = [];
     const foraDoEscopo = [];
@@ -218,7 +255,7 @@ print('vigentes restantes:', con.execute("SELECT COUNT(*) FROM contatos WHERE tr
         method: 'POST', headers: { 'X-Admin-Token': tokenParcial, 'Content-Type': 'application/json' }, body: '{}'
       });
       conferir(r2.status === 403,
-        'conferir fora do escopo devolve 403 (' + r2.status + ') — é por isso que a fila da base não é dele');
+        'conferir fora do escopo devolve 403 (' + r2.status + ') — o recorte da fila é o que o servidor autoriza');
     }
     await b.ctx.close();
   } finally {
