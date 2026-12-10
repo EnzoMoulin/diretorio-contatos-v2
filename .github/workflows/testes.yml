@@ -64,8 +64,10 @@ jobs:
 
   fumaca:
     # O `test` acima prova a API e o HTML servido; ninguém ali aperta um botão.
-    # Este job abre o /admin num Chromium de verdade e percorre o caminho do
-    # admin: login, Reconfirmar, primeira linha da fila e o gráfico mensal.
+    # Este job abre o app num Chromium de verdade: o caminho do admin (login,
+    # Reconfirmar, fila, CSV e gráfico), a fila vazia/escopo parcial, a entrada
+    # do recrutador no demo, o primeiro acesso do usuário interno e a
+    # acessibilidade nos dois temas.
     runs-on: ubuntu-latest
     name: fumaça do admin (navegador real)
     steps:
@@ -95,6 +97,17 @@ jobs:
         # fila vazia (botão que não fazia nada) e usuário de escopo parcial
         # (a fila é da base inteira; o `conferir` exige escopo do setor).
         run: cd tests/fumaca && node smoke-fila.mjs
+      - name: Fumaça da primeira entrada (portão do demo)
+        # O caminho do recrutador: consulta pública → portão do demo → admin/
+        # gestor → formulário de pedido aberto com o envio desligado. O portão é
+        # montado pelo JS; a suíte de Python só vê o HTML servido.
+        run: cd tests/fumaca && node smoke-entrada.mjs
+      - name: Fumaça do primeiro acesso (modal do nome e aprovação)
+        # A conta interna nasce sem nome: o /admin abre o modal, o nome destrava
+        # a consulta, o pedido de comarca espera o administrador e o F5 mostra
+        # Minha gestão com edição. Cada estado é montado pelo JS; a API não vê
+        # a tela.
+        run: cd tests/fumaca && node smoke-primeiro-acesso.mjs
       - name: Acessibilidade medida (nome, foco e contraste nos dois temas)
         # O smoke clica e prova que a tela funciona; este mede o que ninguém vê
         # no olho: nome acessível, anel de foco por Tab e contraste WCAG AA.

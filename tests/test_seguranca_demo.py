@@ -11,6 +11,8 @@ import sqlite3
 import unittest
 import urllib.request
 
+import app
+
 from tests.test_regras import BASE, DB, api, notif_marco, notif_limpar
 
 SENHA = "senha-teste-123"
@@ -318,6 +320,84 @@ class TestNomeDeUsuarioNaoEscala(unittest.TestCase):
             finally:
                 con.close()
             self.assertTrue(dono, "o pedido aprovado não liberou o visitante")
+
+            # --- primeiro acesso: a transição de escopo acontece no MESMO
+            # token — aprovar o pedido muda o /api/me e o PUT, sem relogin. ---
+            con = sqlite3.connect(DB)
+            con.row_factory = sqlite3.Row
+            uid_t = None
+            try:
+                con.execute(
+                    "DELETE FROM acessos WHERE usuario_id IN "
+                    "(SELECT id FROM usuarios WHERE lower(email)=?)",
+                    ("t-transicao@exemplo.jus.br",))
+                con.execute("DELETE FROM usuarios WHERE lower(email)=?",
+                            ("t-transicao@exemplo.jus.br",))
+                con.commit()
+
+                S, contato_em_S = con.execute(
+                    "SELECT s.id, c.id FROM setores s JOIN contatos c"
+                    " ON c.setor_id=s.id ORDER BY s.id, c.id LIMIT 1").fetchone()
+                contato_fora = con.execute(
+                    "SELECT c.id FROM contatos c WHERE c.setor_id != ?"
+                    " LIMIT 1", (S,)).fetchone()[0]
+                dados_em = dict(con.execute(
+                    "SELECT nome, cargo, telefone, email FROM contatos"
+                    " WHERE id=?", (contato_em_S,)).fetchone())
+                dados_fora = dict(con.execute(
+                    "SELECT nome, cargo, telefone, email FROM contatos"
+                    " WHERE id=?", (contato_fora,)).fetchone())
+
+                linha, motivo = app.usuario_google(
+                    con, "t-transicao@exemplo.jus.br", "Visitante Novo")
+                self.assertIsNone(motivo)
+                uid_t = linha["id"]
+                con.execute("UPDATE usuarios SET senha_sha256=? WHERE id=?",
+                            (app.gerar_hash(SENHA), uid_t))
+                con.commit()
+                tok = login(linha["usuario"])
+
+                st, me = api("GET", "/api/me", token=tok)
+                self.assertEqual((st, me["escopo"], me["perfil"]["papel"]),
+                                 (200, [], "Visitante"))
+                st, _ = api("PUT", f"/api/contatos/{contato_em_S}",
+                            dados_em, token=tok)
+                self.assertEqual(st, 403)
+
+                st, ped = api("POST", "/api/pedidos",
+                              {"escopos": [{"tipo": "setor", "id": S}]},
+                              token=tok)
+                self.assertEqual(st, 201, ped)
+                if not ped.get("auto_aprovado"):
+                    st_ap, _ = api("POST", f"/api/pedidos/{ped['id']}/aprovar",
+                                   {}, token=self.admin_tok)
+                    self.assertEqual(st_ap, 200)
+
+                # mesmo token, sem relogin: o escopo aparece e o PUT passa.
+                st, me = api("GET", "/api/me", token=tok)
+                self.assertEqual(st, 200)
+                self.assertIn({"nivel": "setor", "alvo_id": S}, me["escopo"])
+                self.assertEqual(me["perfil"]["papel"], "Gestor")
+                st, _ = api("PUT", f"/api/contatos/{contato_em_S}",
+                            dados_em, token=tok)
+                self.assertEqual(st, 200)
+                st, _ = api("PUT", f"/api/contatos/{contato_fora}",
+                            dados_fora, token=tok)
+                self.assertEqual(st, 403)
+            finally:
+                if uid_t:
+                    con.execute("DELETE FROM acessos WHERE usuario_id=?",
+                                (uid_t,))
+                    con.execute("DELETE FROM pedidos WHERE lower(email)=?",
+                                ("t-transicao@exemplo.jus.br",))
+                    con.execute("DELETE FROM usuarios WHERE id=?", (uid_t,))
+                    con.execute(
+                        "UPDATE contatos SET nome=?, cargo=?, telefone=?,"
+                        " email=? WHERE id=?",
+                        (dados_em["nome"], dados_em["cargo"],
+                         dados_em["telefone"], dados_em["email"], contato_em_S))
+                con.commit()
+                con.close()
         finally:
             con = sqlite3.connect(DB)
             try:
