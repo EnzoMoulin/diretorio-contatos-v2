@@ -61,7 +61,7 @@ fila de reconfirmação. Clique na prévia para abrir o `mp4`; o hash do arquivo
 
 ### Capturas do v2
 
-Capturas de **09/12/2026** (consulta pública e área administrativa), no estado atual do código — não são do MVP em Apps Script.
+Capturas de **07 a 09/12/2026** (consulta pública e área administrativa), no estado atual do código — não são do MVP em Apps Script.
 
 ![Consulta no desktop](docs/img/desktop.png)
 ![Consulta no celular, com menu gaveta](docs/img/mobile.png)
