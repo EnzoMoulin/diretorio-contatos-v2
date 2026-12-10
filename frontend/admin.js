@@ -737,7 +737,8 @@ function atualizarContagemReconfirmar() {
   n.classList.toggle('hidden', !qtd);
   const txt = $('fc-antigos-txt');
   const dica = 'Fila de revisão: quem nunca foi conferido primeiro, depois a conferência mais antiga';
-  const motivo = 'Nada para reconfirmar: nenhum contato desta base tem data de vigência registrada';
+  const recorte = (me && me.escopo === 'all') ? 'desta base' : 'do seu escopo';
+  const motivo = 'Nada para reconfirmar: nenhum contato ' + recorte + ' tem data de vigência registrada';
   // A barra aparece antes de a hierarquia chegar, e nesse instante não dá para
   // saber se a fila está vazia. O botão fica desabilitado e mudo por um instante,
   // em vez de habilitado para um clique que abriria caixa nenhuma.
@@ -1367,10 +1368,23 @@ function realcarBusca(termo, texto){
 // os que nunca foram conferidos, depois os conferidos há mais tempo — e, entre
 // iguais, o documento mais antigo. Cada linha mostra a fonte e a conferência,
 // e o ✓ marca ali mesmo, sem sair da fila.
+function cobreItem(item) {
+  // O JSON da árvore não expõe `setor_id`; o nó onde o contato foi pendurado
+  // (`noId`) é o nível mais próximo e basta para repetir a herança do `cobre()`.
+  if (!item || !me) return false;
+  if (me.escopo === 'all') return true;
+  if (item.noId) {
+    if (mapSetorUnidade[item.noId]) return cobre('setor', item.noId);
+    return cobre('unidade', item.noId);
+  }
+  if (item.forumId) return cobre('forum', item.forumId);
+  return cobre('comarca', item.comarcaId);
+}
 function contatosComProcedencia() {
   if (indiceBusca === null) indiceBusca = construirIndiceBusca();
   return indiceBusca
-    .filter(item => String(item.contato.vigente_desde || '').trim() !== '');
+    .filter(item => String(item.contato.vigente_desde || '').trim() !== '')
+    .filter(item => cobreItem(item));
 }
 function contatosParaReconfirmar() {
   return contatosComProcedencia().sort((a, b) => {
@@ -1393,8 +1407,9 @@ function pintarReconfirmar() {
   const itens = contatosParaReconfirmar();
   if (!itens.length) { caixa.setAttribute('hidden', ''); marcarFila(false); atualizarContagemReconfirmar(); return; }
   const pendentes = itens.filter(i => !String(i.contato.conferido_em || '').trim()).length;
+  const recorte = (me && me.escopo === 'all') ? '' : ' no seu escopo';
   const cabecalho = '<div class="fc-busca-cabecalho">' + itens.length +
-    ' contatos com procedência registrada · ' + pendentes + ' nunca conferidos</div>';
+    ' contatos com procedência registrada' + recorte + ' · ' + pendentes + ' nunca conferidos</div>';
   caixa.innerHTML = [cabecalho].concat(itens.map((item, i) => {
     const c = item.contato;
     const quando = String(c.vigente_desde || '').slice(0, 7).split('-').reverse().join('/');
@@ -1908,14 +1923,12 @@ async function refresh() {
   // desenha "Solicitar acesso" quando `escopo === 'all'`.
   $('btn-pedir-locais').classList.toggle('hidden', !(dentro && me && me.escopo !== 'all'));
   $('btn-sair').classList.toggle('hidden', !dentro);
-  // A fila de reconfirmação é da base inteira (329 dos 1.807 contatos) e o
-  // `conferir` no servidor exige escopo do setor: um usuário de escopo parcial
-  // abriria a fila e levaria 403 na maioria das linhas. Quem enxerga todos os
-  // locais é o admin (`escopo: 'all'`), então a fila é dele — a fila filtrada
-  // por escopo é assunto do v3, onde os papéis existem no banco.
-  const veFila = dentro && !!me && (me.admin === 1 || me.escopo === 'all');
+  // A fila é recortada pelo escopo: o admin vê a base inteira; o gestor vê
+  // só os contatos que o servidor já deixaria conferir. Sem escopo, não aparece.
+  const podeFila = dentro && !!me && (me.admin === 1 || me.escopo === 'all' ||
+    (Array.isArray(me.escopo) && me.escopo.length > 0));
   const bFila = $('fc-antigos');
-  if (bFila) bFila.classList.toggle('hidden', !veFila);
+  if (bFila) bFila.classList.toggle('hidden', !podeFila);
   $('secao-admin').classList.toggle('hidden', !dentro);
   $('secao-consulta').classList.toggle('hidden', !dentro);
   $('btn-pedir').onclick = () => {
