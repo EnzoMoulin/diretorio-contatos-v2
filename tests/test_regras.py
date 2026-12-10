@@ -559,10 +559,18 @@ class TestBuscaBackup(unittest.TestCase):
 class TestUsuarios(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # A política de domínio é testada explicitamente no fim do caso; o
+        # resto da suíte roda com a entrada aberta, como o demo.
+        cls._dominios_originais = app.DOMINIOS_PERMITIDOS
+        app.DOMINIOS_PERMITIDOS = set()
         st, corpo = api("POST", "/api/login",
                         {"usuario": "admin", "senha": "admin123"})
         assert st == 200, corpo
         cls.tok = corpo["token"]
+
+    @classmethod
+    def tearDownClass(cls):
+        app.DOMINIOS_PERMITIDOS = cls._dominios_originais
 
     def test_lista_e_ativo(self):
         con = sqlite3.connect(DB)
@@ -682,7 +690,9 @@ class TestUsuarios(unittest.TestCase):
             try:
                 for e in ("t-primeiro@exemplo.jus.br", "t-vazio@exemplo.jus.br",
                           "t-promo@exemplo.jus.br", "t-pend@exemplo.jus.br",
-                          "t-lista@exemplo.jus.br", "t-lista-2@exemplo.jus.br"):
+                          "t-lista@exemplo.jus.br", "t-lista-2@exemplo.jus.br",
+                          "t-fora@outro.exemplo",
+                          "t-dominio@permitido.exemplo"):
                     con.execute(
                         "DELETE FROM acessos WHERE usuario_id IN "
                         "(SELECT id FROM usuarios WHERE lower(email)=?)", (e,))
@@ -768,6 +778,43 @@ class TestUsuarios(unittest.TestCase):
                     self.assertEqual(promovida["admin"], 1)
                 finally:
                     app.ADMIN_EMAILS = allow_antigo
+
+                # --- política institucional: vazia = aberta (demo); com
+                # domínio, o servidor recusa e-mail de fora antes de criar ou
+                # devolver a conta, mesmo que ela já exista. ---
+                dominios_antigos = app.DOMINIOS_PERMITIDOS
+                app.DOMINIOS_PERMITIDOS = set()
+                try:
+                    aberta, motivo_aberta = app.usuario_google(
+                        con, "t-fora@outro.exemplo", "Visitante De Fora")
+                    self.assertIsNone(motivo_aberta)
+                    self.assertIsNotNone(aberta)
+                    assert aberta is not None
+                    criados.append(aberta["id"])
+
+                    app.DOMINIOS_PERMITIDOS = {"permitido.exemplo"}
+                    negada, motivo_negada = app.usuario_google(
+                        con, "t-fora@outro.exemplo", "Visitante De Fora")
+                    self.assertIsNone(negada)
+                    self.assertEqual(motivo_negada, "dominio")
+                    # a allowlist de admin não fura a política de domínio
+                    app.ADMIN_EMAILS = {"t-fora@outro.exemplo"}
+                    try:
+                        sem_admin, motivo_admin = app.usuario_google(
+                            con, "t-fora@outro.exemplo", "Admin De Fora")
+                        self.assertIsNone(sem_admin)
+                        self.assertEqual(motivo_admin, "dominio")
+                    finally:
+                        app.ADMIN_EMAILS = allow_antigo
+                    # o domínio autorizado continua entrando
+                    dentro, motivo_dentro = app.usuario_google(
+                        con, "t-dominio@permitido.exemplo", "Dentro Do Dominio")
+                    self.assertIsNone(motivo_dentro)
+                    self.assertIsNotNone(dentro)
+                    assert dentro is not None
+                    criados.append(dentro["id"])
+                finally:
+                    app.DOMINIOS_PERMITIDOS = dominios_antigos
             finally:
                 for uid_c in set(criados):
                     con.execute(

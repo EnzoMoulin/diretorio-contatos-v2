@@ -177,9 +177,15 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
     **administrador** (vê todos os locais) e **gestor de conteúdo** (vê o escopo
     liberado; no demo, Vitória é um exemplo). O servidor leva os dois a `403` em
     toda escrita — é o caminho de avaliação do painel sem depender do dono
-- **Portão de acesso (para avaliação)**: login por conta Google; qualquer conta
-  entra como visitante, e o `/admin` pode ser restrito à rede local com
-  `INTRANET_ONLY=1` (no demo público fica `0`, e o portão é o login).
+- **Portão de acesso (para avaliação)**: login por conta Google; com
+  `DOMINIOS_PERMITIDOS` vazio (o padrão do demo), qualquer conta entra como
+  visitante; preenchido (ex.: `tjes.jus.br`), só e-mails desses domínios entram —
+  a checagem é no servidor, antes de criar a conta; a allowlist `ADMIN_EMAILS`
+  também precisa ser do domínio. Os atalhos `DEMO_LOGIN` e `LOCAL_LOGIN` não
+  passam por essa regra: num deploy institucional, desligue-os. O `/admin`
+  pode ser restrito
+  à rede local com `INTRANET_ONLY=1` (no demo público fica `0`, e o portão é
+  o login).
   O demo público é **somente leitura** (`SIMULACAO_AUTO_APROVAR=0`): pedido de
   acesso fica pendente e só o dono aprova. Rodando localmente com
   `SIMULACAO_AUTO_APROVAR=1` a aprovação é automática, sinalizada na tela.
@@ -242,6 +248,8 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   Primeiro login entra como visitante; sem nome salvo, o cadastro o pede antes de
   abrir a tela, e o perfil de Administrador não é pedido
   pela tela: ele vem apenas da allowlist `ADMIN_EMAILS` do dono do ambiente.
+  Com `DOMINIOS_PERMITIDOS` preenchido, o login Google recusa e-mail fora da
+  lista antes de criar a conta; a allowlist de admin não abre exceção.
 - **Gestão dentro da consulta, com escopo por nível**: o usuário cria/edita/remove
   contatos só onde tem cobertura (comarca, fórum, unidade ou setor, com herança de
   cima); fora dela, só consulta. Ao lado de cada nível selecionado sem cobertura,
@@ -311,7 +319,10 @@ python3 -m unittest discover -s tests -t . -v   # com o servidor no ar
 cd tests/fumaca && npm ci && npx playwright install chromium && node smoke.mjs
 ```
 O botão de demonstração só aparece com `DEMO_LOGIN=1`; sem a flag, a rota
-`/api/demo-login` responde `404`. Os testes batem na API por HTTP e leem
+`/api/demo-login` responde `404`. A variável `DOMINIOS_PERMITIDOS` é opcional:
+vazia (o padrão do demo) mantém a entrada aberta; com `tjes.jus.br`, o login
+Google recusa e-mail de outro domínio antes de criar a conta. Os testes batem na
+API por HTTP e leem
 `SIMULACAO_AUTO_APROVAR`, `DEMO_LOGIN` e `ADMIN_EMAILS`
 do **ambiente de quem roda**, não do processo que serve. A contagem muda por perna
 (o `medir-modos-testes.sh` roda as três), medidas com Python 3.15.2:
@@ -393,7 +404,8 @@ repositório da v3, não aqui.
 ## Hospedagem (pôr no ar)
 Só stdlib: sem `pip install`. No Render (gratuito) o serviço nasce do
 `render.yaml` (`INTRANET_ONLY=0`, `LOCAL_LOGIN=0`, `SIMULACAO_AUTO_APROVAR=0`,
-`PORT` do ambiente, health check em `/healthz` — 200 sem tocar no banco, para seed
+`DOMINIOS_PERMITIDOS` vazio no demo, `PORT` do ambiente, health check em
+`/healthz` — 200 sem tocar no banco, para seed
 lento não ser lido como serviço morto). O passo a passo completo, as decisões e o
 checklist de validação estão na [cartilha de deploy](docs/cartilha-deploy.html)
 (também em PDF); aqui fica só o que muda a leitura do demo.
