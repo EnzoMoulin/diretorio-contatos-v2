@@ -43,9 +43,10 @@ verificações no total.
 **`smoke-fila.mjs`** cobre o que o caminho feliz não visita, numa cópia em que todo
 `vigente_desde` é apagado e existe um usuário de escopo parcial: com a fila vazia o
 **Reconfirmar** fica desabilitado, com o motivo no `title` e no `aria-label`, e o
-clique não abre caixa nenhuma; para o usuário de escopo parcial o botão não
-aparece — e o mesmo script prova pela API que o `conferir` dele responde 200 dentro
-do escopo e 403 fora, que é o motivo da regra.
+clique não abre caixa nenhuma; para o usuário de escopo parcial o botão aparece,
+mas a fila lista só os contatos do escopo (o teste confere os IDs e o cabeçalho) —
+e o mesmo script prova pela API que o `conferir` dele responde 200 dentro do
+escopo e 403 fora.
 
 **`smoke-entrada.mjs`** é o caminho de quem abre o v2 sem conta — o recrutador: a
 consulta pública, o atalho **Acesso administrativo** na sidebar, o portão do demo,

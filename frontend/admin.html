@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
-<link rel="stylesheet" href="style.css?v=90108f5a">
+<link rel="stylesheet" href="style.css?v=bb75bd02">
 </head>
 <body>
 <div class="app-container">
@@ -389,7 +389,7 @@
           <ol class="manual-steps">
             <li><span class="manual-step-num">1</span><div><strong>Criar</strong><p>Selecione o setor coberto e clique em <span class="manual-kbd">Novo contato</span>, na seção <em>Contatos deste Setor</em>. O formulário nasce fechado para não empurrar a lista; o <code>×</code> fecha de novo. Ele pede o que o card mostra: <em>tipo</em> (Telefone, Ramal, WhatsApp, E-mail), <em>valor</em> (o número ou o e-mail) e <em>quem atende</em> (opcional — "Geral" quando vazio). Fora do escopo, nem o botão aparece.</p></div></li>
             <li><span class="manual-step-num">2</span><div><strong>Editar / remover</strong><p>Botões em cada linha, só onde há cobertura. O servidor barra o resto (403).</p></div></li>
-            <li><span class="manual-step-num">3</span><div><strong>Conferir</strong><p><span class="manual-kbd">✓ Conferi</span> registra que o dado continua valendo hoje — grava quem conferiu e quando, sem mexer no valor nem na procedência. O card passa a mostrar <em>✓ conferido</em> ao lado da fonte. Em <span class="manual-kbd">Reconfirmar</span>, a fila abre com os nunca conferidos na frente; o <code>✓</code> de cada linha marca sem sair da fila. A fila é da administração — ela cobre a base inteira e só aparece para quem enxerga todos os locais.</p></div></li>
+            <li><span class="manual-step-num">3</span><div><strong>Conferir</strong><p><span class="manual-kbd">✓ Conferi</span> registra que o dado continua valendo hoje — grava quem conferiu e quando, sem mexer no valor nem na procedência. O card passa a mostrar <em>✓ conferido</em> ao lado da fonte. Em <span class="manual-kbd">Reconfirmar</span>, a fila abre com os nunca conferidos na frente; o <code>✓</code> de cada linha marca sem sair da fila. A fila cobre os locais do seu escopo: o admin vê a base inteira; o gestor vê só os contatos que pode conferir.</p></div></li>
           </ol>
         </section>
         <section id="m-escopo" class="panel manual-section" style="border-left:4px solid #2563eb">
@@ -540,6 +540,6 @@
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="mapa.js?v=ea6778bc"></script>
-<script src="admin.js?v=a7a02f4f"></script>
+<script src="admin.js?v=e5158d35"></script>
 </body>
 </html>
