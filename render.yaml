@@ -22,6 +22,8 @@ services:
       # E-mail Google que vira admin no primeiro login. Sem ela ninguém é admin.
       - key: ADMIN_EMAILS
         sync: false
+      # Política institucional opcional: para fechar o login por domínio, crie
+      # DOMINIOS_PERMITIDOS no painel (ex.: tjes.jus.br). Vazio = demo aberto.
       # URL pública: destrava os links dos e-mails e o redirect do OAuth.
       # Valor fixo porque o nome do serviço (e portanto a URL) é fixo.
       - key: APP_BASE_URL
