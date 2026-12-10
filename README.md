@@ -341,15 +341,17 @@ em segundos, não no fim da suíte.
 
 ### Fumaça e acessibilidade (navegador real)
 Os testes de Python batem na API e conferem o HTML servido; não provam que o
-JavaScript monta a tela. Quatro scripts Playwright fazem isso num Chromium real,
+JavaScript monta a tela. Cinco scripts Playwright fazem isso num Chromium real,
 numa cópia temporária do app: o caminho completo (Reconfirmar → primeira linha da
 fila → CSV → gráfico) mais o que o visitante vê no modo somente leitura — **44
 verificações** no `smoke.mjs`; a fila vazia e o escopo parcial; a primeira entrada
-de quem abre o demo (consulta → portão → admin/gestor → pedido desligado); e a
-acessibilidade medida — nome acessível, foco por Tab e contraste WCAG AA nos dois
-temas (10 checagens), que corrigiu três contrastes do tema escuro. O que cada
-script faz, o cache dos estáticos (`?v=`) e o bug que a fumaça pegou na primeira
-execução estão em [`docs/testes.md`](docs/testes.md).
+de quem abre o demo (consulta → portão → admin/gestor → pedido desligado); o
+primeiro acesso do usuário interno (modal do nome → pedido de comarca → aprovação
+→ F5 em Minha gestão com edição liberada); e a acessibilidade medida — nome
+acessível, foco por Tab e contraste WCAG AA nos dois temas (10 checagens), que
+corrigiu três contrastes do tema escuro. O que cada script faz, o cache dos
+estáticos (`?v=`) e o bug que a fumaça pegou na primeira execução estão em
+[`docs/testes.md`](docs/testes.md).
 
 ## Fluxo de contribuição e CI
 
@@ -373,6 +375,7 @@ issue (problema) → branch → commits semânticos → PR ("Closes #N") → CI 
 | job `testes (SIMULACAO_AUTO_APROVAR=0)` | os mesmos casos no modo do demo publicado (somente leitura) |
 | job `fumaça do admin (navegador real)` | 44 checagens do `smoke.mjs` (Reconfirmar, CSV, gráfico) + fila vazia e escopo parcial no `smoke-fila` |
 | passo `fumaça da entrada`, no mesmo job | consulta pública → portão do demo → admin/gestor → formulário de pedido desligado |
+| passo `fumaça do primeiro acesso`, no mesmo job | modal do nome → pedido de comarca → aprovação em Solicitações → F5 em Minha gestão com edição liberada |
 | passo `acessibilidade medida`, no mesmo job | 10 checagens de nome acessível, foco por Tab e contraste WCAG AA nos dois temas |
 
 O workflow também confere o hash do screencast e as contagens declaradas antes de rodar a suíte:

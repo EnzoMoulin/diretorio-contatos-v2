@@ -25,7 +25,7 @@ propósito: a versão anterior desta linha ainda citava `test_api` e
 ## Fumaça e acessibilidade (navegador real)
 
 Os testes de Python batem na API e conferem o HTML servido; não provam que o
-JavaScript monta a tela. Quatro scripts Playwright fazem isso numa cópia temporária
+JavaScript monta a tela. Cinco scripts Playwright fazem isso numa cópia temporária
 do app (nunca tocam no `contatos.db` de quem testa). Uma vez só, para instalar:
 `cd tests/fumaca && npm ci && npx playwright install chromium`.
 
@@ -55,6 +55,18 @@ Vitória já marcada como coberta. Roda com as flags do `render.yaml`
 (`DEMO_LOGIN=1`, `SIMULACAO_AUTO_APROVAR=0`) e com `LOCAL_LOGIN=0`: o login local
 desligado é o que garante que o teste passa pelo portão, e não pelo atalho da
 suíte.
+
+**`smoke-primeiro-acesso.mjs`** é o caminho do usuário interno que chega sem nome:
+cria a conta pelo caminho real (`app.usuario_google`, aprovada, sem admin e sem
+nome), abre o `/admin` com o token no `localStorage` e confere o `#modal-nome` — o
+título, o campo vazio, o **Sair** disponível e os menus escondidos. Salva o nome
+com espaços sobrando (o servidor normaliza), pede a comarca de Vitória, aprova em
+**Solicitações** como administrador e dá F5 no mesmo usuário: ele cai em **Minha
+gestão**, o selo passa a nomear Vitória e **Abrir na consulta** leva à árvore com
+**Novo contato** e a ação de editar liberadas. Precisa de duas subidas: a primeira
+cria a base, o preparo insere a conta e a segunda serve o teste. Não é o
+`smoke-entrada.mjs`: lá quem entra é o recrutador sem conta; aqui é a conta interna
+que já existe e só não tem nome.
 
 **`acessibilidade.mjs`** mede o que o teste de API e o olho de quem desenhou a tela
 não pegam: nome acessível de todo controle visível, anel de foco percorrido com
