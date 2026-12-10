@@ -22,10 +22,10 @@ o `setUp` de banco temporário compartilhado. A lista não é copiada aqui de
 propósito: a versão anterior desta linha ainda citava `test_api` e
 `test_historico`, que não existem há semanas. `ls tests/test_*.py` é a lista.
 
-## Fumaça do admin (navegador real)
+## Fumaça e acessibilidade (navegador real)
 
 Os testes de Python batem na API e conferem o HTML servido; não provam que o
-JavaScript monta a tela. Três scripts Playwright fazem isso numa cópia temporária
+JavaScript monta a tela. Quatro scripts Playwright fazem isso numa cópia temporária
 do app (nunca tocam no `contatos.db` de quem testa). Uma vez só, para instalar:
 `cd tests/fumaca && npm ci && npx playwright install chromium`.
 
@@ -46,6 +46,15 @@ verificações no total.
 clique não abre caixa nenhuma; para o usuário de escopo parcial o botão não
 aparece — e o mesmo script prova pela API que o `conferir` dele responde 200 dentro
 do escopo e 403 fora, que é o motivo da regra.
+
+**`smoke-entrada.mjs`** é o caminho de quem abre o v2 sem conta — o recrutador: a
+consulta pública, o atalho **Acesso administrativo** na sidebar, o portão do demo,
+o Dashboard do administrador, o **Sair**, o **Entrar como gestor** com o escopo de
+Vitória e o formulário de **Solicitar locais** aberto, mas com o envio desligado e
+Vitória já marcada como coberta. Roda com as flags do `render.yaml`
+(`DEMO_LOGIN=1`, `SIMULACAO_AUTO_APROVAR=0`) e com `LOCAL_LOGIN=0`: o login local
+desligado é o que garante que o teste passa pelo portão, e não pelo atalho da
+suíte.
 
 **`acessibilidade.mjs`** mede o que o teste de API e o olho de quem desenhou a tela
 não pegam: nome acessível de todo controle visível, anel de foco percorrido com
