@@ -1805,8 +1805,8 @@ function aplicarPortao() {
   });
   const b = $('btn-entrar');
   if (b) b.classList.toggle('hidden', logado() || mostrar);
-  // O aviso de demonstração também é o único lugar que aponta o portão para quem
-  // chega sem sessão (a outra pista é o rodapé da sidebar, gaveta no celular).
+  // O aviso de demonstração também é a entrada mais à vista para quem chega sem
+  // sessão (a outra é o rodapé da sidebar, gaveta no celular).
   aplicarAvisoDemo();
 }
 // Mora junto do portão porque depende das mesmas duas fontes: `demoLogin` chega
@@ -1831,21 +1831,15 @@ if (avisoDemoX) {
     if (av) av.classList.add('hidden');
   };
 }
-// Atalho do aviso para o portão. No celular a sidebar é gaveta: o clique abre a
-// gaveta pelo próprio botão do menu (mesma máquina de `nav-open`) e leva o foco
-// ao primeiro perfil. No desktop a sidebar já está à vista — só o foco muda.
-const avisoAcesso = $('aviso-acesso');
-if (avisoAcesso) {
-  avisoAcesso.onclick = () => {
-    const hamburguer = document.querySelector('.fc-page-head .hamburger');
-    if (hamburguer) hamburguer.click();
-    const alvo = $('btn-demo');
-    if (alvo) {
-      alvo.scrollIntoView({ block: 'center' });
-      alvo.focus({ preventScroll: true });
-    }
-  };
-}
+// Entrada direta do aviso. O primeiro desenho levava o visitante ao portão da
+// sidebar (gaveta no celular, já à vista no desktop): no desktop o clique só
+// movia o foco — sem anel visível —, e o botão parecia quebrado. Os dois botões
+// chamam a mesma `entrarDemo()` do portão e entram com um clique, em qualquer
+// largura, sem depender da gaveta.
+const avisoAdmin = $('aviso-acesso-admin');
+if (avisoAdmin) avisoAdmin.onclick = () => entrarDemo('admin', avisoAdmin);
+const avisoGestor = $('aviso-acesso-gestor');
+if (avisoGestor) avisoGestor.onclick = () => entrarDemo('gestor', avisoGestor);
 // Configurações · linha Escopo. O selo do cabeçalho tem teto de uma linha; aqui
 // a lista cabe em largura de parágrafo, mas um gestor com muitos escopos enchia
 // o cartão de endereços. Até três, tudo à vista; do quarto em diante, o resto
@@ -3394,6 +3388,10 @@ async function entrarDemo(perfil, btn) {
   $('l-status').textContent = '';
   const gs = $('gate-status');
   if (gs) gs.textContent = '';
+  // O portão da sidebar fica fechado na gaveta do celular: a falha também
+  // precisa aparecer no aviso, de onde o visitante clicou.
+  const ae = $('aviso-acesso-erro');
+  if (ae) ae.textContent = '';
   try {
     const r = await fetch('/api/demo-login?perfil=' + encodeURIComponent(perfil), { method: 'POST' });
     const d = await r.json();
@@ -3405,6 +3403,7 @@ async function entrarDemo(perfil, btn) {
   } catch (e) {
     $('l-status').textContent = e.message;
     if (gs) gs.textContent = e.message;
+    if (ae) ae.textContent = e.message;
   } finally {
     btn.disabled = false;
   }
