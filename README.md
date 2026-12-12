@@ -52,7 +52,7 @@ Para quem for testar: na consulta, o link **Acesso administrativo** fica no roda
 
 [![Prévia do screencast: a busca na consulta pública e o setor aberto com a fonte](docs/img/screencast.gif)](docs/demo-fluxo.mp4)
 
-<sub>**Prévia de 4,8 s.** O screencast completo tem **36 s**, sem áudio e com legendas,
+<sub>**Prévia de 4,4 s.** O screencast completo tem **36 s**, sem áudio e com legendas,
 gravado no modo do deploy (`SIMULACAO_AUTO_APROVAR=0`): a busca com o caminho de cada
 resultado, a hierarquia comarca › fórum › unidade › setor, o portão com os dois perfis de
 demonstração, o aviso de escrita desligada, o painel (com a nota do indicador "sem
