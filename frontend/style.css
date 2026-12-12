@@ -958,11 +958,17 @@ body[data-theme="dark"] .usu-chip{background:#1e293b;border-color:#334155;color:
   gap: 10px;
 }
 .aviso-demo-texto { flex: 1 1 auto; line-height: 1.45; }
-/* Atalho para o portão: só aparece para quem chega sem sessão. Sem ele, a
-   única pista dos perfis de demonstração é a sidebar — que no celular é gaveta. */
-.aviso-demo-acesso {
+/* Entrada direta do demo: só aparece para quem chega sem sessão. Os dois botões
+   chamam a mesma entrada do portão da sidebar, sem passar pela gaveta do celular. */
+.aviso-demo-acessos {
   flex: 0 0 auto;
   align-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.aviso-demo-acesso {
   padding: 5px 10px;
   border: 1px solid #93c5fd;
   border-radius: 8px;
@@ -977,10 +983,20 @@ body[data-theme="dark"] .usu-chip{background:#1e293b;border-color:#334155;color:
 .aviso-demo-acesso:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
 body[data-theme="dark"] .aviso-demo-acesso { background: #1e293b; border-color: #1e40af; color: #bfdbfe; }
 body[data-theme="dark"] .aviso-demo-acesso:hover { background: #1e3a8a; color: #fff; }
-@media(max-width:560px){
+.aviso-demo-acesso--admin { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+.aviso-demo-acesso--admin:hover { background: #1e40af; color: #fff; }
+body[data-theme="dark"] .aviso-demo-acesso--admin { background: #2563eb; border-color: #2563eb; color: #fff; }
+.aviso-demo-acesso:disabled { opacity: .6; cursor: progress; }
+.aviso-demo-erro { flex: 1 1 100%; font-size: 12.5px; font-weight: 600; color: #b91c1c; }
+.aviso-demo-erro:empty { display: none; }
+body[data-theme="dark"] .aviso-demo-erro { color: #fca5a5; }
+/* Até a largura do celular/tablet: texto e "×" dividem a primeira linha e os
+   botões descem para a segunda (antes o "×" caía sozinho numa terceira). */
+@media(max-width:900px){
   .aviso-demo{flex-wrap:wrap}
-  .aviso-demo-texto{flex:1 1 100%}
-  .aviso-demo-acesso{margin-right:auto}
+  .aviso-demo-texto{flex:1 1 calc(100% - 40px)}
+  .aviso-demo-x{order:2}
+  .aviso-demo-acessos{order:3;flex:1 1 100%}
 }
 .aviso-demo-x {
   flex: none;
