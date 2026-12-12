@@ -61,7 +61,7 @@ fila de reconfirmação. Clique na prévia para abrir o `mp4`; o hash do arquivo
 
 ### Capturas do v2
 
-Capturas de **09/12/2026** (consulta pública e área administrativa), no estado atual do código — não são do MVP em Apps Script.
+Capturas de **07 a 09/12/2026** (consulta pública e área administrativa), no estado atual do código — não são do MVP em Apps Script.
 
 ![Consulta no desktop](docs/img/desktop.png)
 ![Consulta no celular, com menu gaveta](docs/img/mobile.png)
@@ -102,12 +102,12 @@ completo, com as decisões e o que cada fase custou, vem em seguida.
 | Concorrência | `LockService` por execução | `ThreadingHTTPServer` + lock em escrita | PHP-FPM atrás do nginx, pool de conexões |
 | Busca | Substring no frontend | FTS5 no servidor + autocomplete com highlight | Ranking por relevância, tolerância a erro de digitação |
 | Auth | Sessão Google + planilha | Google OAuth + login local (só dev, `LOCAL_LOGIN`) com PBKDF2 | Expiração de sessão, papéis granulares |
-| Testes | Sem testes automatizados | 102 casos (`unittest`, banco temporário) + fumaça Playwright + CI em duas pernas + cobertura de linha e latência medidas | Testes de contrato e carga no CI |
-| Hospedagem | Apps Script Web App publicado (`/exec`) | Render free — web service único, disco efêmero | Laravel + Blade/TALL num serviço Docker + Postgres gerenciado |
+| Testes | Sem testes automatizados | 102 casos (`unittest`, banco temporário) + fumaça Playwright + CI em duas pernas + cobertura de linha e latência medidas | Pest, DDL em Postgres, acessibilidade e contrato v2 × v3 no CI |
+| Hospedagem | Apps Script Web App publicado (`/exec`) | Render free — web service único, disco efêmero | Laravel + Blade/Alpine num serviço Docker + Postgres gerenciado |
 
-> **Onde a v3 está (26/11/2026):** as telas de telefones, WhatsApp e e-mails com folha A4,
-> `/ramais`, a busca e a API de leitura já estão na `main`; o mapa, o backoffice e os itens de
-> operação continuam na fila.
+> **Onde a v3 está (11/12/2026):** o mapa municipal é a entrada da consulta, com comarca, local,
+> contato, busca global, favoritos, ficha A4, telefones úteis e ordenação por CEP; `/ramais` e a API
+> de leitura continuam na `main`. Faltam o deploy e o backoffice.
 
 Por que três fases em vez de reescrever direto: o v1 validou o produto a custo
 zero dentro do ecossistema onde os dados viviam; o v2 prova a mesma arquitetura
