@@ -104,10 +104,55 @@ async function main() {
       'o pedido de acesso real some no portão');
     conferir(await pagina.locator('#btn-entrar').isHidden(),
       'o botão de entrar some no portão');
+    // O #5 da revisão de 10/12: sem sessão, a lista oferecia um "Solicitar este
+    // local" por cartão (70 links para o login do Google) e os perfis do demo
+    // só existiam no rodapé da sidebar. Agora o aviso traz os dois perfis.
+    conferir(await pagina.locator('#aviso-acesso').isVisible(),
+      'sem sessão, o aviso de demonstração oferece os dois perfis do demo');
+    conferir((await texto(pagina.locator('#aviso-acesso-admin'))) === 'Entrar como administrador',
+      'o aviso tem o botão "Entrar como administrador"');
+    conferir((await texto(pagina.locator('#aviso-acesso-gestor'))) === 'Entrar como gestor',
+      'o aviso tem o botão "Entrar como gestor"');
+    conferir((await pagina.locator('#lista [data-solloc]').count()) === 0,
+      'sem sessão, nenhum cartão oferece "Solicitar este local"');
+
+    // ---- 2b) celular: o aviso entra no demo com um toque ----
+    // A versão de 12/12 só movia o foco para o portão da sidebar. O teste conferia
+    // o foco — um efeito que ninguém vê — e passava com o botão "mudo" no desktop.
+    // Agora o critério é o que o visitante enxerga: a sessão nasce e os botões somem.
+    console.log('\n2b) celular: o aviso entra no demo com um toque');
+    const ctxCel = await navegador.newContext({
+      viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true });
+    try {
+      const cel = await ctxCel.newPage();
+      const errosCel = [];
+      ligarErros(cel, errosCel);
+      await cel.goto(servidor.base + '/admin', { waitUntil: 'domcontentloaded' });
+      await cel.locator('#aviso-acesso-admin').waitFor({ state: 'visible', timeout: 15000 });
+      const larguraCel = await cel.evaluate(() => window.innerWidth);
+      const bAdmin = await cel.locator('#aviso-acesso-admin').boundingBox();
+      const bGestor = await cel.locator('#aviso-acesso-gestor').boundingBox();
+      conferir(!!bAdmin && !!bGestor && bAdmin.x >= 0 && bGestor.x + bGestor.width <= larguraCel,
+        'no celular os dois botões do aviso cabem na largura da tela');
+      const bTexto = await cel.locator('.aviso-demo-texto').boundingBox();
+      const bFechar = await cel.locator('#aviso-demo-x').boundingBox();
+      conferir(!!bTexto && !!bFechar && bFechar.y < bTexto.y + bTexto.height,
+        'no celular o "×" fica na linha do texto, não sozinho embaixo');
+      conferir(!(await cel.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)),
+        'sem rolagem horizontal no celular');
+      await cel.locator('#aviso-acesso-gestor').tap();
+      await cel.locator('#aviso-acesso').waitFor({ state: 'hidden', timeout: 20000 });
+      ok('um toque em "Entrar como gestor" no celular some com os botões do aviso');
+      conferir(await cel.evaluate(() => !!localStorage.getItem('contatos-token')),
+        'o toque criou a sessão demo no celular');
+      errosCel.forEach(e => erros.push('celular: ' + e));
+    } finally {
+      await ctxCel.close();
+    }
 
     // ---- 3) administrador: Dashboard e menus de admin ----
-    console.log('\n3) entrar como administrador');
-    await pagina.locator('#btn-demo').click();
+    console.log('\n3) entrar como administrador (pelo botão do aviso)');
+    await pagina.locator('#aviso-acesso-admin').click();
     await pagina.locator('#who-line', { hasText: 'demo-admin' })
       .waitFor({ state: 'visible', timeout: 20000 });
     ok('a sessão demo-admin entra');

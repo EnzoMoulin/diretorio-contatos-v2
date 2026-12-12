@@ -195,6 +195,8 @@ body[data-theme="dark"] .fa-loc-body .fa-loc-tag{background:#064e3b;border-color
 .dash-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}
 .dash-card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px;text-align:center;font-size:13px;color:#475569}
 .dash-card span{display:block;font-size:26px;font-weight:800;color:#1e293b}
+/* Nota visível sob os cartões (o title não abre no dedo): só o demo a preenche. */
+.dash-nota{margin:10px 0 0;max-width:78ch;padding-left:10px;border-left:3px solid #cbd5e1;font-size:12.5px;line-height:1.55;color:#475569}
 .dash-escopo-grid{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px}
 .mg-resumo{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px}
 .mg-chip{display:inline-flex;align-items:baseline;gap:6px;padding:6px 12px;border:1px solid #e2e8f0;border-radius:999px;background:#f8fafc;font-size:12.5px;color:#475569;white-space:nowrap}
@@ -326,6 +328,7 @@ body[data-theme="dark"] input,body[data-theme="dark"] select{background:#0f172a;
 body[data-theme="dark"] .breadcrumb,body[data-theme="dark"] .hint{color:#94a3b8}
 body[data-theme="dark"] .dash-card{background:#0f172a;border-color:#334155;color:#94a3b8}
 body[data-theme="dark"] .dash-card span{color:#f1f5f9}
+body[data-theme="dark"] .dash-nota{color:#94a3b8;border-color:#475569}
 body[data-theme="dark"] .bar-track{background:#334155}
 body[data-theme="dark"] .modal-box{background:#1e293b;color:#e2e8f0}
 body[data-theme="dark"] .modal-box label{color:#94a3b8}
@@ -408,8 +411,12 @@ html{scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent}
 /* consulta cabe na tela: painel rola por dentro, mapa preenche a altura */
 #view-consulta{display:flex;flex-direction:column;height:calc(100vh - 37px);min-height:0}
 #view-consulta .consulta-layout{flex:1 1 auto;min-height:0;height:auto}
-@media(max-width:900px){#view-consulta{height:auto}#view-consulta .consulta-layout{height:auto;min-height:0}}
+@media(max-width:900px){#view-consulta{flex:none;height:auto}#view-consulta .consulta-layout{height:auto;min-height:0}}
 .fc-panel{max-height:100%}
+/* No celular o painel não pode herdar o teto de altura: com max-height:100% ele
+   resolvia contra a coluna do grid e sobravam ~95 px para ~7,9 mil px de lista
+   (e #conteudo, que rola, ficava com scrollHeight == clientHeight). */
+@media(max-width:900px){.fc-panel{max-height:none}}
 #consulta-mapa{height:100%;min-height:0}
 #view-consulta #map{min-height:0}
 #map-msg{margin:6px 0 0}
@@ -954,6 +961,46 @@ body[data-theme="dark"] .usu-chip{background:#1e293b;border-color:#334155;color:
   gap: 10px;
 }
 .aviso-demo-texto { flex: 1 1 auto; line-height: 1.45; }
+/* Entrada direta do demo: só aparece para quem chega sem sessão. Os dois botões
+   chamam a mesma entrada do portão da sidebar, sem passar pela gaveta do celular. */
+.aviso-demo-acessos {
+  flex: 0 0 auto;
+  align-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.aviso-demo-acesso {
+  padding: 5px 10px;
+  border: 1px solid #93c5fd;
+  border-radius: 8px;
+  background: #fff;
+  color: #1e40af;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.aviso-demo-acesso:hover { background: #dbeafe; color: #1e3a8a; }
+.aviso-demo-acesso:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+body[data-theme="dark"] .aviso-demo-acesso { background: #1e293b; border-color: #1e40af; color: #bfdbfe; }
+body[data-theme="dark"] .aviso-demo-acesso:hover { background: #1e3a8a; color: #fff; }
+.aviso-demo-acesso--admin { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+.aviso-demo-acesso--admin:hover { background: #1e40af; color: #fff; }
+body[data-theme="dark"] .aviso-demo-acesso--admin { background: #2563eb; border-color: #2563eb; color: #fff; }
+.aviso-demo-acesso:disabled { opacity: .6; cursor: progress; }
+.aviso-demo-erro { flex: 1 1 100%; font-size: 12.5px; font-weight: 600; color: #b91c1c; }
+.aviso-demo-erro:empty { display: none; }
+body[data-theme="dark"] .aviso-demo-erro { color: #fca5a5; }
+/* Até a largura do celular/tablet: texto e "×" dividem a primeira linha e os
+   botões descem para a segunda (antes o "×" caía sozinho numa terceira). */
+@media(max-width:900px){
+  .aviso-demo{flex-wrap:wrap}
+  .aviso-demo-texto{flex:1 1 calc(100% - 40px)}
+  .aviso-demo-x{order:2}
+  .aviso-demo-acessos{order:3;flex:1 1 100%}
+}
 .aviso-demo-x {
   flex: none;
   width: 24px;

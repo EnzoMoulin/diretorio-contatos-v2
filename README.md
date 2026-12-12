@@ -48,20 +48,21 @@ de **gestor de conteúdo**, com escopo de exemplo em Vitória). As duas sessões
 escolhido e o servidor recusa qualquer escrita (`403`) — é o caminho para avaliar o painel
 sem depender da aprovação do dono. O escopo de Vitória foi escolhido só para a demonstração:
 na operação, o gestor de conteúdo pode receber comarca, fórum/órgão, unidade ou setor.
-Para quem for testar: na consulta, o link **Acesso administrativo** fica no rodapé da barra lateral (abaixo de “Consulta Pública”) e também no rodapé da página — é por ali que se chega ao portão, e no `/admin` os dois perfis ficam no mesmo lugar, no rodapé da barra lateral; a URL `/admin` também abre direto.
+Para quem for testar: na consulta, o link **Acesso administrativo** fica no rodapé da barra lateral (abaixo de “Consulta Pública”) e também no rodapé da página — é por ali que se chega ao portão, e no `/admin` os dois perfis ficam no mesmo lugar, no rodapé da barra lateral; a URL `/admin` também abre direto. Quem cai no `/admin` sem sessão vê, no alto da lista, o aviso de demonstração com os botões **Entrar como administrador** e **Entrar como gestor**, que entram direto no demo, com um clique ou toque, em qualquer largura de tela.
 
 [![Prévia do screencast: a busca na consulta pública e o setor aberto com a fonte](docs/img/screencast.gif)](docs/demo-fluxo.mp4)
 
-<sub>**Prévia de 5,0 s.** O screencast completo tem **39 s**, sem áudio e com legendas,
+<sub>**Prévia de 4,4 s.** O screencast completo tem **36 s**, sem áudio e com legendas,
 gravado no modo do deploy (`SIMULACAO_AUTO_APROVAR=0`): a busca com o caminho de cada
 resultado, a hierarquia comarca › fórum › unidade › setor, o portão com os dois perfis de
-demonstração, o aviso de escrita desligada, o painel, a trilha de 35 alterações em 12 meses e a
-fila de reconfirmação. Clique na prévia para abrir o `mp4`; o hash do arquivo está em
+demonstração, o aviso de escrita desligada, o painel (com a nota do indicador "sem
+alteração"), a trilha de 35 alterações em 12 meses e a entrada do gestor pelo aviso do
+`/admin`. Clique na prévia para abrir o `mp4`; o hash do arquivo está em
 `docs/demo-fluxo.sha256` e o CI o confere a cada push.</sub>
 
 ### Capturas do v2
 
-Capturas de **09/12/2026** (consulta pública e área administrativa), no estado atual do código — não são do MVP em Apps Script.
+Capturas e screencast de **12/12/2026** (consulta pública e área administrativa) — não são do MVP em Apps Script. O aviso de demonstração já é o atual, com os botões **Entrar como administrador** e **Entrar como gestor**, e o painel mostra a nota do indicador "sem alteração" (o número não é o total da base).
 
 ![Consulta no desktop](docs/img/desktop.png)
 ![Consulta no celular, com menu gaveta](docs/img/mobile.png)
@@ -102,12 +103,12 @@ completo, com as decisões e o que cada fase custou, vem em seguida.
 | Concorrência | `LockService` por execução | `ThreadingHTTPServer` + lock em escrita | PHP-FPM atrás do nginx, pool de conexões |
 | Busca | Substring no frontend | FTS5 no servidor + autocomplete com highlight | Ranking por relevância, tolerância a erro de digitação |
 | Auth | Sessão Google + planilha | Google OAuth + login local (só dev, `LOCAL_LOGIN`) com PBKDF2 | Expiração de sessão, papéis granulares |
-| Testes | Sem testes automatizados | 102 casos (`unittest`, banco temporário) + fumaça Playwright + CI em duas pernas + cobertura de linha e latência medidas | Testes de contrato e carga no CI |
-| Hospedagem | Apps Script Web App publicado (`/exec`) | Render free — web service único, disco efêmero | Laravel + Blade/TALL num serviço Docker + Postgres gerenciado |
+| Testes | Sem testes automatizados | 102 casos (`unittest`, banco temporário) + fumaça Playwright + CI em duas pernas + cobertura de linha e latência medidas | Pest, DDL em Postgres, acessibilidade e contrato v2 × v3 no CI |
+| Hospedagem | Apps Script Web App publicado (`/exec`) | Render free — web service único, disco efêmero | Laravel + Blade/Alpine num serviço Docker + Postgres gerenciado |
 
-> **Onde a v3 está (26/11/2026):** as telas de telefones, WhatsApp e e-mails com folha A4,
-> `/ramais`, a busca e a API de leitura já estão na `main`; o mapa, o backoffice e os itens de
-> operação continuam na fila.
+> **Onde a v3 está (11/12/2026):** o mapa municipal é a entrada da consulta, com comarca, local,
+> contato, busca global, favoritos, ficha A4, telefones úteis e ordenação por CEP; `/ramais` e a API
+> de leitura continuam na `main`. Faltam o deploy e o backoffice.
 
 Por que três fases em vez de reescrever direto: o v1 validou o produto a custo
 zero dentro do ecossistema onde os dados viviam; o v2 prova a mesma arquitetura
@@ -219,7 +220,7 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   servidor recusa 403 fora deles. Sem nada para reconfirmar, o botão fica desabilitado e explica o
   motivo no `title` — antes o clique fechava a caixa no mesmo gesto e parecia JavaScript quebrado.
 - **Consulta pública** (`/`): **mapa clicável à esquerda como porta de entrada**
-  (Leaflet + GeoJSON público do IBGE filtra por comarca) + **painel à direita**
+  (Leaflet + GeoJSON do IBGE versionado em `frontend/geodata/` filtra por comarca) + **painel à direita**
   com busca global (alcança todos os níveis: nome, cargo, telefone, e-mail,
   setor, unidade, fórum e comarca) e **menus em cascata** Comarca → Fórum →
   Unidade → Setor, com breadcrumb do caminho. A tabela **começa vazia**, com orientação
@@ -273,15 +274,17 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   **gráfico de alterações por mês** (12 meses, SVG desenhado pelo DOM, mês vazio como zero)
   e a lista das últimas 50 com o autor de cada uma. No ambiente público o banco renasce a
   cada boot, então a trilha nasce com registros **fictícios de demonstração** — o servidor
-  manda a flag `demonstracao` e o card declara isso no rodapé; base já existente nunca
-  ganha linha inventada
+  manda a flag `demonstracao` e o card declara isso no rodapé; as ações de contato da trilha
+  apontam contatos do seed (um por linha), e é esse vínculo que alimenta o indicador "sem
+  alteração"; base já existente nunca ganha linha inventada
 - **Minha gestão** (gestor): aba própria no menu Administração, que resume o escopo e lista
   só as raízes (comarca, fórum, unidade ou setor), com os totais de cada uma e o botão
   **Abrir na consulta** para o nível correspondente na árvore — é lá que a edição acontece.
   É onde o gestor cai ao entrar; o visitante sem escopo não vê a aba.
-- **Dashboard** (admin): cards de comarcas, fóruns, unidades, setores, contatos e
-  pendências, gráfico de contatos por comarca e últimas alterações. É onde o admin cai
-  ao entrar; o gestor usa **Minha gestão** para a lista das raízes.
+- **Dashboard** (admin): cards de comarcas, fóruns, unidades, setores, contatos,
+  pendências e alterações (30 dias e 6 meses ou mais), gráfico de contatos por comarca e
+  últimas alterações. É onde o admin cai ao entrar; o gestor usa **Minha gestão** para a
+  lista das raízes.
 - **Meus pedidos**: lista os pedidos do próprio usuário com status (pendente, aprovado,
   recusado), motivo da recusa e data; o CTA **Solicitar acesso a locais** abre o formulário
   de locais direto (o nome já veio do cadastro).
@@ -437,8 +440,8 @@ checklist de validação estão na [cartilha de deploy](docs/cartilha-deploy.htm
 ## Como avaliar (2 minutos)
 1. Abra a [página pública](https://diretorio-contatos-v2.onrender.com/) (sem login): clique no mapa, use a busca, favorite e imprima um contato.
 2. Navegue comarca → fórum → unidade → setor: a consulta é o produto, e a árvore abre no nível que você clicar.
-3. Para o painel, clique em **Acesso administrativo** — no rodapé da barra lateral da consulta ou no rodapé da página — e escolha **administrador** ou **gestor** no portão. O demo é **somente leitura**: a escrita fica desligada e cada botão explica o que faria; um pedido de acesso feito com conta Google real fica pendente, esperando aprovação manual, como em produção. O gestor cai em **Minha gestão**, com as raízes do escopo dele separadas da consulta; o admin cai no **Dashboard** com a base inteira. As telas de gestão — minha gestão, o pedido de locais, painel, solicitações com pedido pendente e registro de alterações — estão nas capturas do topo.
-4. Quer ver o app em 39 segundos? O [screencast](#demonstração) e as capturas estão no topo do README. O arquivo é conferível: na raiz do repositório, `sha256sum -c docs/demo-fluxo.sha256` responde `docs/demo-fluxo.mp4: OK` — `SUCESSO` se o sistema estiver em português. Qualquer outra resposta significa que o arquivo não é o que foi gravado.
+3. Para o painel, clique em **Acesso administrativo** — no rodapé da barra lateral da consulta ou no rodapé da página — e escolha **administrador** ou **gestor** no portão. Se você abrir `/admin` direto e ficar sem sessão, o próprio aviso de demonstração, no alto da lista, traz os botões **Entrar como administrador** e **Entrar como gestor**, que entram direto. O demo é **somente leitura**: a escrita fica desligada e cada botão explica o que faria; um pedido de acesso feito com conta Google real fica pendente, esperando aprovação manual, como em produção. O gestor cai em **Minha gestão**, com as raízes do escopo dele separadas da consulta; o admin cai no **Dashboard** com a base inteira. As telas de gestão — minha gestão, o pedido de locais, painel, solicitações com pedido pendente e registro de alterações — estão nas capturas do topo.
+4. Quer ver o app em 36 segundos? O [screencast](#demonstração) e as capturas estão no topo do README. O arquivo é conferível: na raiz do repositório, `sha256sum -c docs/demo-fluxo.sha256` responde `docs/demo-fluxo.mp4: OK` — `SUCESSO` se o sistema estiver em português. Qualquer outra resposta significa que o arquivo não é o que foi gravado.
 5. Para ver o fluxo ao vivo (login, aprovação, edição com registro), me chame no LinkedIn ([linkedin.com/in/enzodadaltomoulin](https://linkedin.com/in/enzodadaltomoulin)).
 
 Privacidade: o demo guarda o e-mail e o nome da sua conta Google só enquanto o servidor estiver ativo; o banco é recriado do seed a cada boot limpo, então esses dados somem no reinício. O que é tratado, por quê e por quanto tempo está na [Política de Privacidade](docs/privacidade.html) e nos [Termos de Uso](docs/termos.html).
@@ -532,6 +535,7 @@ frontend/admin.html    área administrativa (consulta + modais)
 frontend/admin.js      estados de acesso + gestão por escopo + solicitações + registro
 frontend/mapa.js       mapa Leaflet compartilhado (densidade + clique filtra)
 frontend/style.css     tema (paleta, tipografia e componentes)
+frontend/geodata/      malha municipal do ES (GeoJSON do IBGE, procedência no LEIAME.md)
 docs/testes.md         cada script de teste, o cache ?v= e a conferência de contagens
 docs/cartilha-deploy.html  runbook de deploy (com o PDF ao lado)
 docs/demo-fluxo.mp4    screencast do fluxo completo (com o .sha256)
@@ -540,3 +544,7 @@ docs/demo-fluxo.mp4    screencast do fluxo completo (com o .sha256)
 ## Licença
 © Enzo Francisco Costa Dadalto Moulin — todos os direitos reservados. Projeto de portfólio: sem licença
 de uso, cópia ou redistribuição. Os termos completos estão em [`LICENSE`](LICENSE).
+
+Exceção: a malha municipal em `frontend/geodata/` é dado público do IBGE,
+publicado pelo projeto [geodata-br](https://github.com/tbrugz/geodata-br) sob
+CC0 1.0 (domínio público) — procedência e commit no `frontend/geodata/LEIAME.md`.

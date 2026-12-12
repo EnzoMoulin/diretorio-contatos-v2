@@ -563,8 +563,14 @@ function solBtn(nivel, id) {
       'title="' + esc(aviso) + '" aria-label="' + esc(rotulo + '. ' + aviso) + '">' +
       esc(rotulo) + '</button>';
   }
-  if (!logado()) return '<button type="button" class="fc-access" data-solloc="' + esc(nivel) +
-    '" data-id="' + esc(id) + '">Solicitar este local</button>';
+  if (!logado()) {
+    // Sem sessão, no demo, o portão da sidebar é a entrada — e no celular ele
+    // mora na gaveta. Um "Solicitar este local" em cada um dos 70 cartões
+    // mandava o visitante ao login do Google antes de ele ver os perfis.
+    if (demoLogin) return '';
+    return '<button type="button" class="fc-access" data-solloc="' + esc(nivel) +
+      '" data-id="' + esc(id) + '">Solicitar este local</button>';
+  }
   return '<button type="button" class="fc-access" data-sol="' + esc(nivel) +
     '" data-id="' + esc(id) + '">Solicitar acesso</button>';
 }
@@ -1799,6 +1805,20 @@ function aplicarPortao() {
   });
   const b = $('btn-entrar');
   if (b) b.classList.toggle('hidden', logado() || mostrar);
+  // O aviso de demonstração também é a entrada mais à vista para quem chega sem
+  // sessão (a outra é o rodapé da sidebar, gaveta no celular).
+  aplicarAvisoDemo();
+}
+// Mora junto do portão porque depende das mesmas duas fontes: `demoLogin` chega
+// de /api/config (assíncrono) e `me` de /api/me. Chamado de `aplicarPortao()`,
+// roda nos dois momentos; chamado só do `refresh()`, o aviso do visitante
+// aparecia tarde — ou nunca, quando a config chegava depois.
+function aplicarAvisoDemo() {
+  const visitanteDemo = Boolean(demoLogin) && !logado();
+  const av = $('aviso-demo');
+  if (av) av.classList.toggle('hidden', !((me && me.demo) || visitanteDemo) || avisoDemoFechado());
+  const cta = $('aviso-acesso');
+  if (cta) cta.classList.toggle('hidden', !visitanteDemo);
 }
 function avisoDemoFechado() {
   try { return sessionStorage.getItem('contatos-aviso-demo') === '1'; } catch (e) { return false; }
@@ -1811,6 +1831,15 @@ if (avisoDemoX) {
     if (av) av.classList.add('hidden');
   };
 }
+// Entrada direta do aviso. O primeiro desenho levava o visitante ao portão da
+// sidebar (gaveta no celular, já à vista no desktop): no desktop o clique só
+// movia o foco — sem anel visível —, e o botão parecia quebrado. Os dois botões
+// chamam a mesma `entrarDemo()` do portão e entram com um clique, em qualquer
+// largura, sem depender da gaveta.
+const avisoAdmin = $('aviso-acesso-admin');
+if (avisoAdmin) avisoAdmin.onclick = () => entrarDemo('admin', avisoAdmin);
+const avisoGestor = $('aviso-acesso-gestor');
+if (avisoGestor) avisoGestor.onclick = () => entrarDemo('gestor', avisoGestor);
 // Configurações · linha Escopo. O selo do cabeçalho tem teto de uma linha; aqui
 // a lista cabe em largura de parágrafo, mas um gestor com muitos escopos enchia
 // o cartão de endereços. Até três, tudo à vista; do quarto em diante, o resto
@@ -1889,8 +1918,9 @@ async function refresh() {
     abrirNomeCadastro();
     return;
   }
-  const avDemo = $('aviso-demo');
-  if (avDemo) avDemo.classList.toggle('hidden', !(me && me.demo) || avisoDemoFechado());
+  // O aviso também fala com quem chega sem sessão: sem ele, a única pista dos
+  // perfis de demonstração é o portão no rodapé da sidebar (gaveta no celular).
+  aplicarAvisoDemo();
   const dentro = logado();
   await carregarPendentes();
   // O gestor (não-admin, com escopo parcial) cai em "Minha gestão"; o admin
@@ -2702,7 +2732,14 @@ async function carregarDashboard() {
   const totalTodos = Number((r.saude || {}).total_contatos || totalGeral);
   const totalCentral = Math.max(0, totalTodos - totalGeral);
   $('dash-sub').textContent =
-    `Admin: ${totalTodos} contatos — ${totalGeral} em ${coms.length} comarcas e ${totalCentral} na estrutura central.`;
+    `Admin: ${totalTodos.toLocaleString('pt-BR')} contatos — ${totalGeral.toLocaleString('pt-BR')} em ${coms.length} comarcas e ${totalCentral.toLocaleString('pt-BR')} na Sede.`;
+  // "Sem alteração (6m+)": contato sem linha de registro nem conferência nos
+  // últimos 180 dias. Numa base recém-carregada ele se aproxima do total, e o
+  // demo explicava isso só no title (que não abre no dedo); a nota abaixo dos
+  // cartões diz o mesmo em texto visível, e só no modo demonstração.
+  const obsoletos = Number((r.saude || {}).obsoletos_180d || 0);
+  const comRegistro = Math.max(0, totalTodos - obsoletos);
+  const pctObsoletos = totalTodos ? Math.round(1000 * obsoletos / totalTodos) / 10 : 0;
   $('dash-cards').innerHTML = [
     ['🏙️ Comarcas', coms.length],
     ['🏢 Fóruns', r.por_forum.length],
@@ -2711,8 +2748,24 @@ async function carregarDashboard() {
     ['👥 Contatos cadastrados', totalTodos],
     ['⏳ Solicitações pendentes', r.pendentes],
     ['🔄 Alterações no registro (30d)', (r.saude || {}).alteracoes_30d || 0],
-    ['⚠️ Sem alteração registrada (6m+)', (r.saude || {}).obsoletos_180d || 0],
-  ].map(([t, v]) => `<div class="dash-card"><span>${Number(v)}</span>${esc(t)}</div>`).join('');
+    ['🕓 Sem alteração no registro (6m+)', obsoletos,
+     'Contatos sem alteração no registro nem conferência nos últimos 6 meses.'],
+  ].map(([t, v, dica]) => `<div class="dash-card"${dica ? ' title="' + esc(dica) + '"' : ''}><span>${Number(v).toLocaleString('pt-BR')}</span>${esc(t)}</div>`).join('');
+  const nota = $('dash-nota');
+  if (nota) {
+    if (me.demo) {
+      nota.textContent =
+        'Sem alteração (6m+): no demo, ' +
+        `${obsoletos.toLocaleString('pt-BR')} de ${totalTodos.toLocaleString('pt-BR')} contatos ` +
+        `(${pctObsoletos.toLocaleString('pt-BR')}%) vêm de uma carga única — só ` +
+        `${comRegistro.toLocaleString('pt-BR')} foram tocados pela trilha de exemplo no semestre. ` +
+        'Numa instalação em uso, o número cai conforme as alterações e conferências são registradas.';
+      nota.classList.remove('hidden');
+    } else {
+      nota.textContent = '';
+      nota.classList.add('hidden');
+    }
+  }
   const max = Math.max(1, ...coms.map(c => c.qtdContatos || 0));
   $('dash-mun').innerHTML = coms.map(c => {
     const w = Math.round(100 * (c.qtdContatos || 0) / max);
@@ -3357,6 +3410,10 @@ async function entrarDemo(perfil, btn) {
   $('l-status').textContent = '';
   const gs = $('gate-status');
   if (gs) gs.textContent = '';
+  // O portão da sidebar fica fechado na gaveta do celular: a falha também
+  // precisa aparecer no aviso, de onde o visitante clicou.
+  const ae = $('aviso-acesso-erro');
+  if (ae) ae.textContent = '';
   try {
     const r = await fetch('/api/demo-login?perfil=' + encodeURIComponent(perfil), { method: 'POST' });
     const d = await r.json();
@@ -3368,6 +3425,7 @@ async function entrarDemo(perfil, btn) {
   } catch (e) {
     $('l-status').textContent = e.message;
     if (gs) gs.textContent = e.message;
+    if (ae) ae.textContent = e.message;
   } finally {
     btn.disabled = false;
   }
