@@ -195,6 +195,8 @@ body[data-theme="dark"] .fa-loc-body .fa-loc-tag{background:#064e3b;border-color
 .dash-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}
 .dash-card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px;text-align:center;font-size:13px;color:#475569}
 .dash-card span{display:block;font-size:26px;font-weight:800;color:#1e293b}
+/* Nota visível sob os cartões (o title não abre no dedo): só o demo a preenche. */
+.dash-nota{margin:10px 0 0;max-width:78ch;padding-left:10px;border-left:3px solid #cbd5e1;font-size:12.5px;line-height:1.55;color:#475569}
 .dash-escopo-grid{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px}
 .mg-resumo{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px}
 .mg-chip{display:inline-flex;align-items:baseline;gap:6px;padding:6px 12px;border:1px solid #e2e8f0;border-radius:999px;background:#f8fafc;font-size:12.5px;color:#475569;white-space:nowrap}
@@ -326,6 +328,7 @@ body[data-theme="dark"] input,body[data-theme="dark"] select{background:#0f172a;
 body[data-theme="dark"] .breadcrumb,body[data-theme="dark"] .hint{color:#94a3b8}
 body[data-theme="dark"] .dash-card{background:#0f172a;border-color:#334155;color:#94a3b8}
 body[data-theme="dark"] .dash-card span{color:#f1f5f9}
+body[data-theme="dark"] .dash-nota{color:#94a3b8;border-color:#475569}
 body[data-theme="dark"] .bar-track{background:#334155}
 body[data-theme="dark"] .modal-box{background:#1e293b;color:#e2e8f0}
 body[data-theme="dark"] .modal-box label{color:#94a3b8}

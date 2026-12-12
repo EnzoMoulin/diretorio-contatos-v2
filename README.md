@@ -273,15 +273,17 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   **gráfico de alterações por mês** (12 meses, SVG desenhado pelo DOM, mês vazio como zero)
   e a lista das últimas 50 com o autor de cada uma. No ambiente público o banco renasce a
   cada boot, então a trilha nasce com registros **fictícios de demonstração** — o servidor
-  manda a flag `demonstracao` e o card declara isso no rodapé; base já existente nunca
-  ganha linha inventada
+  manda a flag `demonstracao` e o card declara isso no rodapé; as ações de contato da trilha
+  apontam contatos do seed (um por linha), e é esse vínculo que alimenta o indicador "sem
+  alteração"; base já existente nunca ganha linha inventada
 - **Minha gestão** (gestor): aba própria no menu Administração, que resume o escopo e lista
   só as raízes (comarca, fórum, unidade ou setor), com os totais de cada uma e o botão
   **Abrir na consulta** para o nível correspondente na árvore — é lá que a edição acontece.
   É onde o gestor cai ao entrar; o visitante sem escopo não vê a aba.
-- **Dashboard** (admin): cards de comarcas, fóruns, unidades, setores, contatos e
-  pendências, gráfico de contatos por comarca e últimas alterações. É onde o admin cai
-  ao entrar; o gestor usa **Minha gestão** para a lista das raízes.
+- **Dashboard** (admin): cards de comarcas, fóruns, unidades, setores, contatos,
+  pendências e alterações (30 dias e 6 meses ou mais), gráfico de contatos por comarca e
+  últimas alterações. É onde o admin cai ao entrar; o gestor usa **Minha gestão** para a
+  lista das raízes.
 - **Meus pedidos**: lista os pedidos do próprio usuário com status (pendente, aprovado,
   recusado), motivo da recusa e data; o CTA **Solicitar acesso a locais** abre o formulário
   de locais direto (o nome já veio do cadastro).

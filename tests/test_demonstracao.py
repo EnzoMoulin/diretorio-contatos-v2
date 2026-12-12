@@ -16,7 +16,10 @@ alterações por mês abriria zerado para quem visita. O que o teste trava:
   boot que atravessava a virada do mês gerava 9 meses distintos (medido);
 - as datas nunca caem no futuro nem fora da janela do `/api/historico/mensal`;
 - é idempotente: segundo boot no mesmo banco não duplica;
-- a linha é fictícia e declarada: autor `demonstração`, sem contato e sem usuário;
+- a linha é fictícia e declarada: autor `demonstração`, sem usuário; as ações de
+  contato apontam um contato do seed (cada uma num contato distinto) e as
+  demais não apontam ninguém — é o vínculo que tira esses contatos do KPI
+  "sem alteração";
 - o detalhe não carrega telefone nem e-mail.
 
 A primeira classe não depende do servidor (SQLite em memória com o `SCHEMA` do
@@ -136,13 +139,14 @@ class TestHistoricoDemonstracao(unittest.TestCase):
         for r in self._linhas():
             self.assertEqual(r["autor_nome"], app.MARCA_DEMO)
             self.assertIsNone(r["usuario_id"], "linha fictícia não tem autor real")
-            self.assertIsNone(r["contato_id"], "linha fictícia não aponta contato")
+            self.assertIsNone(r["contato_id"],
+                              "sem contato no banco, a linha não inventa vínculo")
             self.assertIn("demonstração", r["detalhe"])
             self.assertIsNone(re.search(r"\d{4,}|@", r["detalhe"]),
                               "detalhe não pode trazer telefone ou e-mail")
         acoes = {r["acao"] for r in self._linhas()}
         self.assertTrue(acoes, "precisa de pelo menos uma ação para a legenda")
-        self.assertTrue(acoes.issubset({a for a, _ in app.DEMO_ACOES}))
+        self.assertTrue(acoes.issubset({a for a, _, _ in app.DEMO_ACOES}))
 
 
 class TestDesenhoDoGraficoNaoDependeDoCalendario(unittest.TestCase):
@@ -271,12 +275,50 @@ class TestBootComTrilhaDeDemonstracao(unittest.TestCase):
                     init = con.execute(
                         "SELECT COUNT(*) FROM historico WHERE acao='init'"
                     ).fetchone()[0]
+                    # A trilha liga as ações de contato ao seed: sem o vínculo,
+                    # o KPI "sem alteração" contava a base inteira (= total), que
+                    # é o defeito medido na revisão do deploy de 12/12.
+                    ligadas, distintas = con.execute(
+                        "SELECT COUNT(*), COUNT(DISTINCT contato_id) FROM historico"
+                        " WHERE autor_nome=? AND contato_id IS NOT NULL",
+                        (app.MARCA_DEMO,)).fetchone()
+                    # Só as linhas dos últimos 180 dias tiram o contato do KPI:
+                    # a trilha atravessa 12 meses, e um contato tocado só no ano
+                    # passado continua "sem alteração" no corte de 6 meses.
+                    recentes = con.execute(
+                        "SELECT COUNT(DISTINCT contato_id) FROM historico"
+                        " WHERE autor_nome=? AND contato_id IS NOT NULL"
+                        " AND data >= datetime('now','-180 days')",
+                        (app.MARCA_DEMO,)).fetchone()[0]
+                    orfaos = con.execute(
+                        "SELECT COUNT(*) FROM historico h WHERE h.contato_id IS NOT NULL"
+                        " AND NOT EXISTS (SELECT 1 FROM contatos c WHERE c.id=h.contato_id)"
+                    ).fetchone()[0]
+                    esperadas = sum(
+                        1 for k in range(sum(q for _, q in app.DEMO_HISTORICO))
+                        if app.DEMO_ACOES[k % len(app.DEMO_ACOES)][2])
+                    total = con.execute("SELECT COUNT(*) FROM contatos").fetchone()[0]
+                    conferidos = con.execute(
+                        "SELECT COUNT(*) FROM contatos WHERE COALESCE(conferido_em,'')<>''"
+                    ).fetchone()[0]
+                    obsoletos = app.obsoletos_180d(con)
                 finally:
                     con.close()
                 # 32 da trilha fictícia + 2 pedidos do demo (Marina e Rafael),
                 # que também entram no registro com a marca de demonstração.
                 self.assertEqual(demo, 34, "banco novo precisa nascer com a trilha")
                 self.assertEqual(init, 1)
+                self.assertEqual(ligadas, esperadas,
+                                 "as ações de contato da trilha precisam apontar contato")
+                self.assertEqual(distintas, ligadas,
+                                 "cada linha ligada marca um contato distinto")
+                self.assertEqual(conferidos, 0, "o seed não traz conferência")
+                self.assertEqual(obsoletos, total - recentes,
+                                 "o KPI desconta os contatos tocados no semestre")
+                self.assertGreater(recentes, 0, "a trilha precisa tocar o semestre")
+                self.assertEqual(orfaos, 0, "vínculo da trilha não pode apontar contato inexistente")
+                self.assertLess(obsoletos, total,
+                                "o número não pode ser igual ao total da base")
 
                 app.init_db()  # restart sem disco: o mesmo arquivo, de novo
                 con = sqlite3.connect(app.DB)

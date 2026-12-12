@@ -2733,6 +2733,13 @@ async function carregarDashboard() {
   const totalCentral = Math.max(0, totalTodos - totalGeral);
   $('dash-sub').textContent =
     `Admin: ${totalTodos.toLocaleString('pt-BR')} contatos — ${totalGeral.toLocaleString('pt-BR')} em ${coms.length} comarcas e ${totalCentral.toLocaleString('pt-BR')} na Sede.`;
+  // "Sem alteração (6m+)": contato sem linha de registro nem conferência nos
+  // últimos 180 dias. Numa base recém-carregada ele se aproxima do total, e o
+  // demo explicava isso só no title (que não abre no dedo); a nota abaixo dos
+  // cartões diz o mesmo em texto visível, e só no modo demonstração.
+  const obsoletos = Number((r.saude || {}).obsoletos_180d || 0);
+  const comRegistro = Math.max(0, totalTodos - obsoletos);
+  const pctObsoletos = totalTodos ? Math.round(1000 * obsoletos / totalTodos) / 10 : 0;
   $('dash-cards').innerHTML = [
     ['🏙️ Comarcas', coms.length],
     ['🏢 Fóruns', r.por_forum.length],
@@ -2741,9 +2748,24 @@ async function carregarDashboard() {
     ['👥 Contatos cadastrados', totalTodos],
     ['⏳ Solicitações pendentes', r.pendentes],
     ['🔄 Alterações no registro (30d)', (r.saude || {}).alteracoes_30d || 0],
-    ['🕓 Sem alteração no registro (6m+)', (r.saude || {}).obsoletos_180d || 0,
-     'Contatos sem nenhuma alteração no registro nos últimos 6 meses. No demo o histórico de exemplo não é ligado a contatos, então o número acompanha o total da base.'],
+    ['🕓 Sem alteração no registro (6m+)', obsoletos,
+     'Contatos sem alteração no registro nem conferência nos últimos 6 meses.'],
   ].map(([t, v, dica]) => `<div class="dash-card"${dica ? ' title="' + esc(dica) + '"' : ''}><span>${Number(v).toLocaleString('pt-BR')}</span>${esc(t)}</div>`).join('');
+  const nota = $('dash-nota');
+  if (nota) {
+    if (me.demo) {
+      nota.textContent =
+        'Sem alteração (6m+): no demo, ' +
+        `${obsoletos.toLocaleString('pt-BR')} de ${totalTodos.toLocaleString('pt-BR')} contatos ` +
+        `(${pctObsoletos.toLocaleString('pt-BR')}%) vêm de uma carga única — só ` +
+        `${comRegistro.toLocaleString('pt-BR')} foram tocados pela trilha de exemplo no semestre. ` +
+        'Numa instalação em uso, o número cai conforme as alterações e conferências são registradas.';
+      nota.classList.remove('hidden');
+    } else {
+      nota.textContent = '';
+      nota.classList.add('hidden');
+    }
+  }
   const max = Math.max(1, ...coms.map(c => c.qtdContatos || 0));
   $('dash-mun').innerHTML = coms.map(c => {
     const w = Math.round(100 * (c.qtdContatos || 0) / max);
