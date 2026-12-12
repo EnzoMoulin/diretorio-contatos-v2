@@ -563,8 +563,14 @@ function solBtn(nivel, id) {
       'title="' + esc(aviso) + '" aria-label="' + esc(rotulo + '. ' + aviso) + '">' +
       esc(rotulo) + '</button>';
   }
-  if (!logado()) return '<button type="button" class="fc-access" data-solloc="' + esc(nivel) +
-    '" data-id="' + esc(id) + '">Solicitar este local</button>';
+  if (!logado()) {
+    // Sem sessão, no demo, o portão da sidebar é a entrada — e no celular ele
+    // mora na gaveta. Um "Solicitar este local" em cada um dos 70 cartões
+    // mandava o visitante ao login do Google antes de ele ver os perfis.
+    if (demoLogin) return '';
+    return '<button type="button" class="fc-access" data-solloc="' + esc(nivel) +
+      '" data-id="' + esc(id) + '">Solicitar este local</button>';
+  }
   return '<button type="button" class="fc-access" data-sol="' + esc(nivel) +
     '" data-id="' + esc(id) + '">Solicitar acesso</button>';
 }
@@ -1799,6 +1805,20 @@ function aplicarPortao() {
   });
   const b = $('btn-entrar');
   if (b) b.classList.toggle('hidden', logado() || mostrar);
+  // O aviso de demonstração também é o único lugar que aponta o portão para quem
+  // chega sem sessão (a outra pista é o rodapé da sidebar, gaveta no celular).
+  aplicarAvisoDemo();
+}
+// Mora junto do portão porque depende das mesmas duas fontes: `demoLogin` chega
+// de /api/config (assíncrono) e `me` de /api/me. Chamado de `aplicarPortao()`,
+// roda nos dois momentos; chamado só do `refresh()`, o aviso do visitante
+// aparecia tarde — ou nunca, quando a config chegava depois.
+function aplicarAvisoDemo() {
+  const visitanteDemo = Boolean(demoLogin) && !logado();
+  const av = $('aviso-demo');
+  if (av) av.classList.toggle('hidden', !((me && me.demo) || visitanteDemo) || avisoDemoFechado());
+  const cta = $('aviso-acesso');
+  if (cta) cta.classList.toggle('hidden', !visitanteDemo);
 }
 function avisoDemoFechado() {
   try { return sessionStorage.getItem('contatos-aviso-demo') === '1'; } catch (e) { return false; }
@@ -1809,6 +1829,21 @@ if (avisoDemoX) {
     try { sessionStorage.setItem('contatos-aviso-demo', '1'); } catch (e) {}
     const av = $('aviso-demo');
     if (av) av.classList.add('hidden');
+  };
+}
+// Atalho do aviso para o portão. No celular a sidebar é gaveta: o clique abre a
+// gaveta pelo próprio botão do menu (mesma máquina de `nav-open`) e leva o foco
+// ao primeiro perfil. No desktop a sidebar já está à vista — só o foco muda.
+const avisoAcesso = $('aviso-acesso');
+if (avisoAcesso) {
+  avisoAcesso.onclick = () => {
+    const hamburguer = document.querySelector('.fc-page-head .hamburger');
+    if (hamburguer) hamburguer.click();
+    const alvo = $('btn-demo');
+    if (alvo) {
+      alvo.scrollIntoView({ block: 'center' });
+      alvo.focus({ preventScroll: true });
+    }
   };
 }
 // Configurações · linha Escopo. O selo do cabeçalho tem teto de uma linha; aqui
@@ -1889,8 +1924,9 @@ async function refresh() {
     abrirNomeCadastro();
     return;
   }
-  const avDemo = $('aviso-demo');
-  if (avDemo) avDemo.classList.toggle('hidden', !(me && me.demo) || avisoDemoFechado());
+  // O aviso também fala com quem chega sem sessão: sem ele, a única pista dos
+  // perfis de demonstração é o portão no rodapé da sidebar (gaveta no celular).
+  aplicarAvisoDemo();
   const dentro = logado();
   await carregarPendentes();
   // O gestor (não-admin, com escopo parcial) cai em "Minha gestão"; o admin

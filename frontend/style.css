@@ -958,6 +958,30 @@ body[data-theme="dark"] .usu-chip{background:#1e293b;border-color:#334155;color:
   gap: 10px;
 }
 .aviso-demo-texto { flex: 1 1 auto; line-height: 1.45; }
+/* Atalho para o portão: só aparece para quem chega sem sessão. Sem ele, a
+   única pista dos perfis de demonstração é a sidebar — que no celular é gaveta. */
+.aviso-demo-acesso {
+  flex: 0 0 auto;
+  align-self: center;
+  padding: 5px 10px;
+  border: 1px solid #93c5fd;
+  border-radius: 8px;
+  background: #fff;
+  color: #1e40af;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.aviso-demo-acesso:hover { background: #dbeafe; color: #1e3a8a; }
+.aviso-demo-acesso:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+body[data-theme="dark"] .aviso-demo-acesso { background: #1e293b; border-color: #1e40af; color: #bfdbfe; }
+body[data-theme="dark"] .aviso-demo-acesso:hover { background: #1e3a8a; color: #fff; }
+@media(max-width:560px){
+  .aviso-demo{flex-wrap:wrap}
+  .aviso-demo-texto{flex:1 1 100%}
+  .aviso-demo-acesso{margin-right:auto}
+}
 .aviso-demo-x {
   flex: none;
   width: 24px;
