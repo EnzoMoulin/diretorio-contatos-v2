@@ -2702,7 +2702,7 @@ async function carregarDashboard() {
   const totalTodos = Number((r.saude || {}).total_contatos || totalGeral);
   const totalCentral = Math.max(0, totalTodos - totalGeral);
   $('dash-sub').textContent =
-    `Admin: ${totalTodos} contatos — ${totalGeral} em ${coms.length} comarcas e ${totalCentral} na estrutura central.`;
+    `Admin: ${totalTodos.toLocaleString('pt-BR')} contatos — ${totalGeral.toLocaleString('pt-BR')} em ${coms.length} comarcas e ${totalCentral.toLocaleString('pt-BR')} na Sede.`;
   $('dash-cards').innerHTML = [
     ['🏙️ Comarcas', coms.length],
     ['🏢 Fóruns', r.por_forum.length],
@@ -2711,8 +2711,9 @@ async function carregarDashboard() {
     ['👥 Contatos cadastrados', totalTodos],
     ['⏳ Solicitações pendentes', r.pendentes],
     ['🔄 Alterações no registro (30d)', (r.saude || {}).alteracoes_30d || 0],
-    ['⚠️ Sem alteração registrada (6m+)', (r.saude || {}).obsoletos_180d || 0],
-  ].map(([t, v]) => `<div class="dash-card"><span>${Number(v)}</span>${esc(t)}</div>`).join('');
+    ['🕓 Sem alteração no registro (6m+)', (r.saude || {}).obsoletos_180d || 0,
+     'Contatos sem nenhuma alteração no registro nos últimos 6 meses. No demo o histórico de exemplo não é ligado a contatos, então o número acompanha o total da base.'],
+  ].map(([t, v, dica]) => `<div class="dash-card"${dica ? ' title="' + esc(dica) + '"' : ''}><span>${Number(v).toLocaleString('pt-BR')}</span>${esc(t)}</div>`).join('');
   const max = Math.max(1, ...coms.map(c => c.qtdContatos || 0));
   $('dash-mun').innerHTML = coms.map(c => {
     const w = Math.round(100 * (c.qtdContatos || 0) / max);
