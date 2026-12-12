@@ -104,6 +104,16 @@ async function main() {
       'o pedido de acesso real some no portão');
     conferir(await pagina.locator('#btn-entrar').isHidden(),
       'o botão de entrar some no portão');
+    // O #5 da revisão de 10/12: sem sessão, a lista oferecia um "Solicitar este
+    // local" por cartão (70 links para o login do Google) e os perfis do demo
+    // só existiam no rodapé da sidebar. Agora o aviso aponta o portão.
+    conferir(await pagina.locator('#aviso-acesso').isVisible(),
+      'sem sessão, o aviso de demonstração oferece o atalho para o portão');
+    conferir((await pagina.locator('#lista [data-solloc]').count()) === 0,
+      'sem sessão, nenhum cartão oferece "Solicitar este local"');
+    await pagina.locator('#aviso-acesso').click();
+    conferir(await pagina.locator('#btn-demo').evaluate(el => el === document.activeElement),
+      'o atalho do aviso leva o foco ao primeiro perfil do portão');
 
     // ---- 3) administrador: Dashboard e menus de admin ----
     console.log('\n3) entrar como administrador');

@@ -52,8 +52,10 @@ e o mesmo script prova pela API que o `conferir` dele responde 200 dentro do
 escopo e 403 fora.
 
 **`smoke-entrada.mjs`** é o caminho de quem abre o v2 sem conta — o recrutador: a
-consulta pública, o atalho **Acesso administrativo** na sidebar, o portão do demo,
-o Dashboard do administrador, o **Sair**, o **Entrar como gestor** com o escopo de
+consulta pública, o atalho **Acesso administrativo** na sidebar, o portão do demo
+(com o aviso de demonstração oferecendo o atalho e nenhum cartão pedindo
+"Solicitar este local" sem sessão), o Dashboard do administrador, o **Sair**, o
+**Entrar como gestor** com o escopo de
 Vitória e o formulário de **Solicitar locais** aberto, mas com o envio desligado e
 Vitória já marcada como coberta. Roda com as flags do `render.yaml`
 (`DEMO_LOGIN=1`, `SIMULACAO_AUTO_APROVAR=0`) e com `LOCAL_LOGIN=0`: o login local
