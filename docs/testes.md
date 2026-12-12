@@ -140,7 +140,9 @@ ab -n 2000 -c 20 'http://127.0.0.1:8000/api/busca?q=cartorio'
 ## Cache dos estáticos (`?v=`)
 
 Cada asset referenciado nos HTML carrega `?v=` com os oito primeiros caracteres do
-sha256 do próprio arquivo. Editar um `.js`/`.css` e esquecer o `?v=` fazia o
+sha256 do próprio arquivo. O GeoJSON versionado segue a mesma regra: `GEOJSON_URL`
+em `public.js` e `mapa.js` aponta para `geodata/municipios-es.geojson?v=<hash>`, e
+o script de cache-busting reescreve esse `?v=` junto com os dos HTML. Editar um `.js`/`.css` e esquecer o `?v=` fazia o
 navegador servir a versão velha — e o teste manual concluir que "não funcionou".
 
 - `scripts/atualizar-cache-busting.py` recalcula (idempotente).

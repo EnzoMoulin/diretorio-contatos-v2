@@ -10,6 +10,11 @@ prática: antes do guard, um ajuste de rótulo exigia bumpar `?v=73 -> 74` na m�
 A regra: `?v=` é o sha256 do arquivo, primeiros 8 hexadecimais. Quem edita roda
 `scripts/atualizar-cache-busting.py`, que reescreve todos os HTML de uma vez.
 
+Mesma regra para o GeoJSON versionado: `GEOJSON_URL` em `public.js` e `mapa.js`
+aponta para `geodata/municipios-es.geojson?v=<hash>`. Até 12/12/2026 o mapa
+puxava o mesmo dado de raw.githubusercontent na branch `master` — dependência
+externa que muda sem aviso e some quando a rede bloqueia o domínio.
+
 Roda no CI junto com a suíte: `python3 -m unittest discover -s tests -t . -v`.
 """
 import hashlib
@@ -20,6 +25,7 @@ import unittest
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FRONTEND = os.path.join(RAIZ, "frontend")
 PADRAO = re.compile(r'(?:src|href)="([\w.-]+\.(?:js|css))\?v=([^"]*)"')
+PADRAO_DADOS = re.compile(r'(geodata/[\w.-]+\.geojson)\?v=([0-9a-f]*)')
 
 
 def hash_curto(nome):
@@ -28,14 +34,24 @@ def hash_curto(nome):
 
 
 def referencias():
-    """(html, arquivo, valor_do_v) de cada asset versionado em cada HTML."""
+    """(origem, arquivo, valor_do_v) de cada asset versionado — HTML e JS.
+
+    Nos HTML o padrão é `src|href="arquivo.js?v=..."`; nos JS é a URL do GeoJSON
+    (`geodata/*.geojson?v=...`). O caminho devolvido é relativo a `frontend/`,
+    então `hash_curto` resolve os dois casos.
+    """
     achados = []
     for nome in sorted(os.listdir(FRONTEND)):
-        if not nome.endswith(".html"):
+        caminho = os.path.join(FRONTEND, nome)
+        if nome.endswith(".html"):
+            padrao = PADRAO
+        elif nome.endswith(".js"):
+            padrao = PADRAO_DADOS
+        else:
             continue
-        with open(os.path.join(FRONTEND, nome), encoding="utf-8") as f:
+        with open(caminho, encoding="utf-8") as f:
             texto = f.read()
-        for arq, valor in PADRAO.findall(texto):
+        for arq, valor in padrao.findall(texto):
             achados.append((nome, arq, valor))
     return achados
 

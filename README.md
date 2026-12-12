@@ -219,7 +219,7 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   servidor recusa 403 fora deles. Sem nada para reconfirmar, o botão fica desabilitado e explica o
   motivo no `title` — antes o clique fechava a caixa no mesmo gesto e parecia JavaScript quebrado.
 - **Consulta pública** (`/`): **mapa clicável à esquerda como porta de entrada**
-  (Leaflet + GeoJSON público do IBGE filtra por comarca) + **painel à direita**
+  (Leaflet + GeoJSON do IBGE versionado em `frontend/geodata/` filtra por comarca) + **painel à direita**
   com busca global (alcança todos os níveis: nome, cargo, telefone, e-mail,
   setor, unidade, fórum e comarca) e **menus em cascata** Comarca → Fórum →
   Unidade → Setor, com breadcrumb do caminho. A tabela **começa vazia**, com orientação
@@ -532,6 +532,7 @@ frontend/admin.html    área administrativa (consulta + modais)
 frontend/admin.js      estados de acesso + gestão por escopo + solicitações + registro
 frontend/mapa.js       mapa Leaflet compartilhado (densidade + clique filtra)
 frontend/style.css     tema (paleta, tipografia e componentes)
+frontend/geodata/      malha municipal do ES (GeoJSON do IBGE, procedência no LEIAME.md)
 docs/testes.md         cada script de teste, o cache ?v= e a conferência de contagens
 docs/cartilha-deploy.html  runbook de deploy (com o PDF ao lado)
 docs/demo-fluxo.mp4    screencast do fluxo completo (com o .sha256)
@@ -540,3 +541,7 @@ docs/demo-fluxo.mp4    screencast do fluxo completo (com o .sha256)
 ## Licença
 © Enzo Francisco Costa Dadalto Moulin — todos os direitos reservados. Projeto de portfólio: sem licença
 de uso, cópia ou redistribuição. Os termos completos estão em [`LICENSE`](LICENSE).
+
+Exceção: a malha municipal em `frontend/geodata/` é dado público do IBGE,
+publicado pelo projeto [geodata-br](https://github.com/tbrugz/geodata-br) sob
+CC0 1.0 (domínio público) — procedência e commit no `frontend/geodata/LEIAME.md`.
