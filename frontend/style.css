@@ -408,8 +408,12 @@ html{scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent}
 /* consulta cabe na tela: painel rola por dentro, mapa preenche a altura */
 #view-consulta{display:flex;flex-direction:column;height:calc(100vh - 37px);min-height:0}
 #view-consulta .consulta-layout{flex:1 1 auto;min-height:0;height:auto}
-@media(max-width:900px){#view-consulta{height:auto}#view-consulta .consulta-layout{height:auto;min-height:0}}
+@media(max-width:900px){#view-consulta{flex:none;height:auto}#view-consulta .consulta-layout{height:auto;min-height:0}}
 .fc-panel{max-height:100%}
+/* No celular o painel não pode herdar o teto de altura: com max-height:100% ele
+   resolvia contra a coluna do grid e sobravam ~95 px para ~7,9 mil px de lista
+   (e #conteudo, que rola, ficava com scrollHeight == clientHeight). */
+@media(max-width:900px){.fc-panel{max-height:none}}
 #consulta-mapa{height:100%;min-height:0}
 #view-consulta #map{min-height:0}
 #map-msg{margin:6px 0 0}
