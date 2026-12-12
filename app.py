@@ -1798,6 +1798,14 @@ class Handler(BaseHTTPRequestHandler):
             # Cartão de link (og:image) servido pelo mesmo processo: o crawler do
             # LinkedIn busca a imagem na mesma origem do og:url.
             return self._static("og.png", "image/png")
+        if u.path == "/geodata/municipios-es.geojson":
+            # Malha municipal do ES (78 municípios) versionada no repo — origem,
+            # commit e licença em frontend/geodata/LEIAME.md. Antes o mapa puxava
+            # o mesmo arquivo de raw.githubusercontent na branch `master`: dado
+            # externo que muda sem aviso, fora do SRI e que some quando a rede
+            # bloqueia o domínio (o mapa caía no aviso "Mapa indisponível").
+            return self._static("geodata/municipios-es.geojson",
+                                "application/geo+json; charset=utf-8")
         if u.path == "/oauth/login":
             cfg = google_client()
             if not cfg.get("client_id"):

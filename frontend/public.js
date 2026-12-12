@@ -1197,7 +1197,7 @@ function fmtTipoContato(tipo) {
   }
 
   /* ---- mapa (GeoJSON IBGE, como no original) ---- */
-  var GEOJSON_URL = "https://raw.githubusercontent.com/tbrugz/geodata-br/master/geojson/geojs-32-mun.json";
+  var GEOJSON_URL = "/geodata/municipios-es.geojson?v=a74599dc";
 
   function codigoComarca(feature) {
     var p = feature && feature.properties || {};

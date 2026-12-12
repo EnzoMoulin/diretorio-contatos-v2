@@ -1,5 +1,5 @@
 /* Mapa Leaflet compartilhado (pública + interna) — espelha o mapa original. */
-const GEOJSON_URL = 'https://raw.githubusercontent.com/tbrugz/geodata-br/master/geojson/geojs-32-mun.json';
+const GEOJSON_URL = '/geodata/municipios-es.geojson?v=a74599dc';
 const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
 
 let _mapaOK = false;      // verdadeiro só depois de o GeoJSON ser desenhado

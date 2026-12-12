@@ -23,9 +23,15 @@ import unittest
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SEED = os.path.join(RAIZ, "seed_mascarado.json")
-PULAR_DIR = {".git", "node_modules", "__pycache__", "backups", "screenshots"}
+# `geodata` fica de fora porque é malha geográfica de terceiro: só coordenadas,
+# e um par `-41.2345,-20.3274` vira "telefone" para o regex (16.620 falsos
+# positivos num arquivo só). O dado não tem como conter telefone.
+PULAR_DIR = {".git", "node_modules", "__pycache__", "backups", "screenshots", "geodata"}
 PULAR_EXT = {".png", ".jpg", ".jpeg", ".mp4", ".pdf", ".ico", ".woff",
              ".woff2", ".db", ".sqlite", ".zip", ".pyc"}
+# Nota de retomada do Hermes (`CONTINUACAO-*.md`): fica fora do git e acumula
+# SHA, medições e números de linha — é diário de sessão, não dado do produto.
+PULAR_ARQUIVO = re.compile(r"^CONTINUACAO-.*\.md$")
 TIPOS_TELEFONE = {"Telefone", "Ramal", "WhatsApp"}
 # Telefone completo: DDD opcional + 8 ou 9 dígitos, com ou sem separadores.
 TELEFONE = re.compile(
@@ -195,6 +201,8 @@ class TestSemTelefoneReal(unittest.TestCase):
             dirs[:] = [d for d in dirs if d not in PULAR_DIR]
             for nome in arquivos:
                 if os.path.splitext(nome)[1].lower() in PULAR_EXT:
+                    continue
+                if PULAR_ARQUIVO.match(nome):
                     continue
                 caminho = os.path.join(base, nome)
                 try:
