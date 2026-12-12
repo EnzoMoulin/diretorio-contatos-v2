@@ -1180,15 +1180,35 @@ DEMO_HISTORICO = (
     (11, 2), (10, 3), (9, 1), (8, 4), (7, 0), (6, 2),
     (5, 5), (4, 0), (3, 3), (2, 6), (1, 4), (0, 2),
 )
-# Ação -> detalhe neutro. Nenhum nome de pessoa, nenhum dado real: o detalhe
-# declara que é demonstração, e o autor da linha também.
+# Ação -> (detalhe neutro, liga contato). Nenhum nome de pessoa, nenhum dado
+# real: o detalhe declara que é demonstração, e o autor da linha também. As
+# ações de contato levam `contato_id` de um contato do seed: sem o vínculo, a
+# trilha ficava solta e o KPI "sem alteração" contava a base inteira (revisão de
+# 12/12 — o número saía igual ao total de contatos).
 DEMO_ACOES = (
-    ("editar", "contato de demonstração atualizado"),
-    ("aprovar", "acesso de demonstração aprovado"),
-    ("criar", "contato de demonstração incluído"),
-    ("pedido", "pedido de acesso de demonstração"),
-    ("backup", "backup do banco (demonstração)"),
+    ("editar", "contato de demonstração atualizado", True),
+    ("aprovar", "acesso de demonstração aprovado", False),
+    ("criar", "contato de demonstração incluído", True),
+    ("pedido", "pedido de acesso de demonstração", False),
+    ("backup", "backup do banco (demonstração)", False),
 )
+
+
+def _contatos_da_trilha(con, quantos):
+    """`quantos` contatos do seed, distintos, espalhados na ordem dos ids.
+
+    A trilha é fictícia, mas o vínculo é com contato que existe: o KPI do
+    Dashboard conta contatos sem histórico recente, e linha sem `contato_id`
+    deixava a base inteira no alerta. Base sem contato (o teste em memória)
+    devolve lista vazia, e a linha nasce sem vínculo, como antes.
+    """
+    ids = [r[0] for r in con.execute("SELECT id FROM contatos ORDER BY id")]
+    if not ids or quantos <= 0:
+        return []
+    if quantos >= len(ids):
+        return ids
+    passo = len(ids) / quantos
+    return [ids[int(i * passo)] for i in range(quantos)]
 
 
 def _mes_atras(atras, hoje=None):
@@ -1246,10 +1266,21 @@ def _historico_demonstracao(con):
     # barra do mês em curso nascia zerada (o corte `min(quando, agora)` empurrava
     # as linhas do mês novo para o mês velho). Medido: 9 meses distintos.
     agora = time.strftime("%Y-%m-%d %H:%M:%S", hoje)
+    # Só as ações de contato recebem `contato_id`, e cada uma num contato
+    # distinto: é o vínculo que tira do KPI "sem alteração" os contatos que a
+    # trilha toca. Pedido, aprovação e backup não apontam contato.
+    total = sum(quantas for _, quantas in DEMO_HISTORICO)
+    alvos = _contatos_da_trilha(
+        con, sum(1 for k in range(total) if DEMO_ACOES[k % len(DEMO_ACOES)][2]))
+    ligado = 0
     for atras, quantas in DEMO_HISTORICO:
         ano, mes = _mes_atras(atras, hoje)
         for i in range(quantas):
-            acao, detalhe = DEMO_ACOES[n % len(DEMO_ACOES)]
+            acao, detalhe, usa_contato = DEMO_ACOES[n % len(DEMO_ACOES)]
+            contato_id = None
+            if usa_contato and ligado < len(alvos):
+                contato_id = alvos[ligado]
+                ligado += 1
             if atras == 0:
                 # Mês em curso: carimbo no passado por construção, nunca no
                 # futuro — é a mesma regra do teste, e não depende do fuso.
@@ -1260,8 +1291,8 @@ def _historico_demonstracao(con):
                     ano, mes, dia, 9 + (i % 8), (i * 13) % 60)
             con.execute(
                 "INSERT INTO historico (acao, contato_id, detalhe, usuario_id,"
-                " autor_nome, data) VALUES (?,NULL,?,NULL,?,?)",
-                (acao, detalhe, MARCA_DEMO, quando))
+                " autor_nome, data) VALUES (?,?,?,NULL,?,?)",
+                (acao, contato_id, detalhe, MARCA_DEMO, quando))
             n += 1
     return n
 
@@ -1547,6 +1578,23 @@ def log(con, acao, contato_id=None, detalhe="", usuario_id=None):
         "INSERT INTO historico (acao, contato_id, detalhe, usuario_id, autor_nome)"
         " VALUES (?,?,?,?,?)",
         (acao, contato_id, detalhe, usuario_id, autor_nome))
+
+def obsoletos_180d(con):
+    """Contatos sem alteração no registro nem conferência nos últimos 180 dias.
+
+    Uma linha de histórico basta para tirar o contato da conta. `conferido_em`
+    entra porque a conferência pode existir sem linha de registro (importação,
+    poda do histórico) — e sem ele o KPI acusaria o contato que acabou de ser
+    conferido. O corte é o mesmo da trilha de demonstração: 180 dias.
+    """
+    return con.execute(
+        "SELECT COUNT(*) AS c FROM contatos ct WHERE NOT EXISTS ("
+        " SELECT 1 FROM historico h WHERE h.contato_id=ct.id"
+        " AND h.data >= datetime('now','-180 days'))"
+        " AND (COALESCE(ct.conferido_em,'')=''"
+        " OR ct.conferido_em < datetime('now','-180 days'))"
+    ).fetchone()[0]
+
 
 def notify(con, usuario_id, tipo, texto):
     con.execute(
@@ -2023,10 +2071,7 @@ class Handler(BaseHTTPRequestHandler):
                     " WHERE data >= datetime('now','-30 days')").fetchone()["c"]
                 total_ct = con.execute(
                     "SELECT COUNT(*) AS c FROM contatos").fetchone()["c"]
-                obsoletos = con.execute(
-                    "SELECT COUNT(*) AS c FROM contatos ct WHERE NOT EXISTS ("
-                    " SELECT 1 FROM historico h WHERE h.contato_id=ct.id"
-                    " AND h.data >= datetime('now','-180 days'))").fetchone()["c"]
+                obsoletos = obsoletos_180d(con)
                 return self._json({
                     "por_forum": [dict(r) for r in por_for],
                     "por_unidade": [dict(r) for r in por_uni],
