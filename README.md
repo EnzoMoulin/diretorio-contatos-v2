@@ -5,7 +5,7 @@
 <!-- Manutenção: ao subir o PYTHON_VERSION no render.yaml, trocar esta série (3.15) aqui e em docs/cartilha-deploy.html. -->
 
 **O que este repositório é, em engenharia:** um diretório com quatro níveis
-hierárquicos e 856 nós, servindo 1.807 contatos na base de demonstração, em
+hierárquicos e 856 nós, servindo 1.802 contatos na base de demonstração, em
 Python stdlib + SQLite, com busca FTS5 no servidor, API REST, 102 casos de teste
 (`unittest`), fumaça em navegador real (Playwright) e CI em duas pernas. O domínio
 é o de um tribunal estadual; o modelo — consulta aberta, escrita restrita por
@@ -106,12 +106,12 @@ completo, com as decisões e o que cada fase custou, vem em seguida.
 | Testes | Sem testes automatizados | 102 casos (`unittest`, banco temporário) + fumaça Playwright + CI em duas pernas + cobertura de linha e latência medidas | Pest, DDL em Postgres, acessibilidade e contrato v2 × v3 no CI |
 | Hospedagem | Apps Script Web App publicado (`/exec`) | Render free — web service único, disco efêmero | Laravel + Blade/Alpine num serviço Docker + Postgres gerenciado |
 
-> **Onde a v3 está (16/12/2026):** a consulta pública está fechada — mapa municipal com pinos e
+> **Onde a v3 está (18/12/2026):** a consulta pública está fechada — mapa municipal com pinos e
 > Sede, páginas de comarca, local e contato, busca global paginada por tipo, favoritos, ficha A4,
 > telefones úteis no rail e "Perto de mim" por CEP ou GPS (cinco fóruns mais próximos) —, além do
 > índice de 444 ramais, das listagens por canal e da API de leitura. A autorização por escopo está
-> testada, ainda sem tela de gestão. Faltam o deploy ([issue
-> #92](https://github.com/EnzoMoulin/diretorio-contatos-v3/issues/92)) e o backoffice, adiado.
+> testada, ainda sem tela de gestão; a suíte está em **195 testes / 1.365 asserções**. Faltam o deploy
+> ([issue #92](https://github.com/EnzoMoulin/diretorio-contatos-v3/issues/92)) e o backoffice, adiado.
 
 Por que três fases em vez de reescrever direto: o v1 validou o produto a custo
 zero dentro do ecossistema onde os dados viviam; o v2 prova a mesma arquitetura
@@ -210,7 +210,7 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
 - **Procedência de cada contato**: quando existe documento, o contato carrega **de onde veio** (`fonte`)
   e **de quando é** (`vigente_desde`) — `ofício 432/2024 — diretoria do foro` desde 03/2024, `catálogo de
   ramais — agosto/2026` desde 08/2026. Sem documento declarado o contato fica **sem fonte**: a linha de
-  procedência não aparece, em vez de carimbar "sem documento" em 1.478 dos 1.807.
+  procedência não aparece, em vez de carimbar "sem documento" em 1.473 dos 1.802.
   Aparece discreto sob o contato, no público e no interno. Antes disso, a única pista era o texto livre
   "Contato provisório — validar vigência." na observação, que não filtrava, não ordenava e não expirava.
   Editar telefone ou e-mail marca o contato como `edição manual`, com a data do dia — é a confirmação
@@ -219,7 +219,7 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   registrada, do documento mais antigo para o mais novo, com a fonte e o mês ao lado. É a rotina de
   manutenção que o campo `vigente_desde` existe para permitir — os 43 do ofício de 2024 aparecem
   primeiro porque são os mais prováveis de ter mudado. O recorte segue o escopo: o admin vê a base
-  inteira (329 dos 1.807 contatos); o gestor vê só os contatos dos locais que pode conferir, e o
+  inteira (329 dos 1.802 contatos); o gestor vê só os contatos dos locais que pode conferir, e o
   servidor recusa 403 fora deles. Sem nada para reconfirmar, o botão fica desabilitado e explica o
   motivo no `title` — antes o clique fechava a caixa no mesmo gesto e parecia JavaScript quebrado.
 - **Consulta pública** (`/`): **mapa clicável à esquerda como porta de entrada**
@@ -310,11 +310,13 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
 - Backend: Python **3.15.2** — versão exata do demo, fixada em `render.yaml` (`PYTHON_VERSION`) e
   testada pelo CI —, somente biblioteca padrão (`http.server` + `sqlite3`) — zero dependências
 - Frontend: HTML + CSS + JS puro (sem framework); mapa com Leaflet via CDN
-- Banco: SQLite local (`contatos.db`, criado na primeira execução) com 1.807 contatos
-  (1.521 nas 69 comarcas e 286 da estrutura central), vindos da base mascarada versionada.
+- Banco: SQLite local (`contatos.db`, criado na primeira execução) com 1.802 contatos
+  (1.516 nas 69 comarcas e 286 da estrutura central), vindos da base mascarada versionada.
   Os dois blocos batem com o catálogo oficial da Corregedoria: 286 é o número de contatos da
   Sede no catálogo de ramais de 28/08/2026 (179 nós), conferido em 12/11/2026 — a inclusão da
-  estrutura central em `/api/contatos` é decisão registrada, não regressão
+  estrutura central em `/api/contatos` é decisão registrada, não regressão. O seed é gravado na
+  ordem de leitura do catálogo (`idx` 0…1.801: fórum antes das unidades, cada unidade seguida
+  dos seus setores, rótulo agrupado no primeiro lugar), e `/api/contatos` ordena por `ordem_idx`
 
 ## Como rodar
 ```bash
@@ -389,6 +391,7 @@ issue (problema) → branch → commits semânticos → PR ("Closes #N") → CI 
 | :--- | :--- |
 | job `testes (SIMULACAO_AUTO_APROVAR=1)` | os 102 casos no modo de avaliação, com fila e aprovação ativas |
 | job `testes (SIMULACAO_AUTO_APROVAR=0)` | os mesmos casos no modo do demo publicado (somente leitura) |
+| passo `e-mails dos fóruns`, nos dois jobs de `test` | os 72 e-mails de cabeçalho do catálogo de comarcas de junho/2026 (fixture `docs/catalogo-emails-foruns.json`; 69 preenchidos e Prainha, Serra e Cachoeiro vazios) contra o seed |
 | job `fumaça do admin (navegador real)` | 44 checagens do `smoke.mjs` (Reconfirmar, CSV, gráfico) + fila vazia e fila filtrada do gestor no `smoke-fila` |
 | passo `fumaça da entrada`, no mesmo job | consulta pública → portão do demo → admin/gestor → formulário de pedido desligado |
 | passo `fumaça do primeiro acesso`, no mesmo job | modal do nome → pedido de comarca → aprovação em Solicitações → F5 em Minha gestão com edição liberada |
