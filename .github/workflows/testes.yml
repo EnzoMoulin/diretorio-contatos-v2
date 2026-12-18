@@ -52,6 +52,11 @@ jobs:
         # antes da suíte: número errado no documento não é problema que os testes
         # de comportamento resolvam.
         run: python3 scripts/conferir-contagens.py
+      - name: Conferir os e-mails dos fóruns contra o catálogo versionado
+        # O campo EMAIL de FORUM.csv não passa pela conferência de contatos do
+        # v3. Esta fixture versionada (72 cabeçalhos, 3 vazios de propósito)
+        # pega troca, remoção ou invenção de e-mail de fórum no seed.
+        run: python3 scripts/verificar-emails-foruns.py
       - name: Auditoria de integridade (falha rápido)
         # ~1 s e olha o dado (órfãos, nulos, árvore servida): se a base quebrou,
         # saber isso antes dos ~45 s da suíte inteira economiza uma volta.

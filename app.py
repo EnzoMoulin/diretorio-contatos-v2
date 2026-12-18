@@ -2033,7 +2033,10 @@ class Handler(BaseHTTPRequestHandler):
                             " OR ct.email LIKE ? OR s.nome LIKE ? OR u.nome LIKE ?"
                             " OR f.nome LIKE ? OR c.nome LIKE ?)")
                     params += [like] * 8
-                sql += " ORDER BY (ct.ordem_num IS NULL), ct.ordem_num, ct.ordem_idx"
+                # `ordem_idx` é a posição global do seed na leitura do catálogo (0…n−1);
+                # `ordem_num` só desempata contato criado à mão, que fica no fim.
+                sql += (" ORDER BY (ct.ordem_idx IS NULL), ct.ordem_idx,"
+                        " (ct.ordem_num IS NULL), ct.ordem_num")
                 rows = con.execute(sql, params).fetchall()
                 return self._json([dict(r) for r in rows])
             if u.path == "/api/resumo":
