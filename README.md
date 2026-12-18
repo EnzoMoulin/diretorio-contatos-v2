@@ -314,7 +314,9 @@ granulares, paginação e ranking de busca tolerante a erro de digitação.
   (1.516 nas 69 comarcas e 286 da estrutura central), vindos da base mascarada versionada.
   Os dois blocos batem com o catálogo oficial da Corregedoria: 286 é o número de contatos da
   Sede no catálogo de ramais de 28/08/2026 (179 nós), conferido em 12/11/2026 — a inclusão da
-  estrutura central em `/api/contatos` é decisão registrada, não regressão
+  estrutura central em `/api/contatos` é decisão registrada, não regressão. O seed é gravado na
+  ordem de leitura do catálogo (`idx` 0…1.801: fórum antes das unidades, cada unidade seguida
+  dos seus setores, rótulo agrupado no primeiro lugar), e `/api/contatos` ordena por `ordem_idx`
 
 ## Como rodar
 ```bash
@@ -389,6 +391,7 @@ issue (problema) → branch → commits semânticos → PR ("Closes #N") → CI 
 | :--- | :--- |
 | job `testes (SIMULACAO_AUTO_APROVAR=1)` | os 102 casos no modo de avaliação, com fila e aprovação ativas |
 | job `testes (SIMULACAO_AUTO_APROVAR=0)` | os mesmos casos no modo do demo publicado (somente leitura) |
+| passo `e-mails dos fóruns`, nos dois jobs de `test` | os 72 e-mails de cabeçalho do catálogo de comarcas de junho/2026 (fixture `docs/catalogo-emails-foruns.json`; 69 preenchidos e Prainha, Serra e Cachoeiro vazios) contra o seed |
 | job `fumaça do admin (navegador real)` | 44 checagens do `smoke.mjs` (Reconfirmar, CSV, gráfico) + fila vazia e fila filtrada do gestor no `smoke-fila` |
 | passo `fumaça da entrada`, no mesmo job | consulta pública → portão do demo → admin/gestor → formulário de pedido desligado |
 | passo `fumaça do primeiro acesso`, no mesmo job | modal do nome → pedido de comarca → aprovação em Solicitações → F5 em Minha gestão com edição liberada |
