@@ -37,12 +37,14 @@ nível — é o de qualquer rede com filiais, campi ou secretarias.
 
 ## Demonstração
 
-**Demo no ar:** [diretorio-contatos-v2.onrender.com](https://diretorio-contatos-v2.onrender.com/) —
-consulta pública, sem login, com dados fictícios. O serviço hiberna sem tráfego: o
-primeiro acesso pode levar cerca de um minuto.
+> **Demo público suspenso desde 22/12/2026.** O v3 (Laravel + Postgres no Neon) entrou no ar em
+> [diretorio-contatos-v3.onrender.com](https://diretorio-contatos-v3.onrender.com/) e ocupa o lugar
+> deste demo no Render free; o serviço da v2 foi **suspenso, não apagado**, então
+> `diretorio-contatos-v2.onrender.com` não responde enquanto estiver suspenso. Para ver a v2 ao
+> vivo, rode localmente (`python3 app.py`, §Como rodar) — é stdlib, sem dependências.
 
-**Painel administrativo (somente leitura):**
-[`/admin`](https://diretorio-contatos-v2.onrender.com/admin) → nos **dois perfis no rodapé
+**Painel administrativo (somente leitura, no demo local):**
+`http://localhost:8000/admin` (§Como rodar) → nos **dois perfis no rodapé
 da barra lateral**, **“Entrar como administrador”** (todos os locais) ou **“Entrar como gestor”** (o papel
 de **gestor de conteúdo**, com escopo de exemplo em Vitória). As duas sessões enxergam as telas do perfil
 escolhido e o servidor recusa qualquer escrita (`403`) — é o caminho para avaliar o painel
@@ -405,8 +407,9 @@ número errado em documento não é problema que teste de comportamento resolva.
 
 As três lacunas de evidência que existiam — cobertura de linha, latência sob carga e
 e-mail por API HTTP — foram medidas e fechadas em 07/12/2026; os números e os comandos
-estão em [`docs/testes.md`](docs/testes.md). Não há issue aberta. O demo está no ar, em
-modo somente leitura.
+estão em [`docs/testes.md`](docs/testes.md). Não há issue aberta. O demo público da v2 está
+suspenso desde 22/12/2026 (o v3 ocupa o lugar no Render free); localmente roda em modo somente
+leitura.
 
 A evolução de produto — busca com sinônimos, mapa, `/ramais`, paridade de contrato — está no
 repositório da v3, não aqui.
@@ -420,10 +423,11 @@ lento não ser lido como serviço morto). O passo a passo completo, as decisões
 checklist de validação estão na [cartilha de deploy](docs/cartilha-deploy.html)
 (também em PDF); aqui fica só o que muda a leitura do demo.
 
-> **Sucessor:** quando o v3 (Laravel + TALL, com Postgres gerenciado e um único
-> serviço Docker) entrar no ar, este serviço será **suspenso** — não apagado — e o v3
-> ocupa o lugar. Este repositório continua público, e este README passará a
-> apontar para o v3.
+> **Sucessor:** o v3 (Laravel + TALL, com Postgres gerenciado no Neon e um único
+> serviço Docker) entrou no ar em 22/12/2026 em
+> [diretorio-contatos-v3.onrender.com](https://diretorio-contatos-v3.onrender.com/) e ocupa o
+> lugar deste serviço no Render free; a v2 foi **suspensa** — não apagada. Este repositório
+> continua público, e este README aponta para o v3.
 
 - **Banco efêmero:** `contatos.db` nasce do seed mascarado a cada boot limpo;
   usuários, pedidos e aprovações não sobrevivem ao restart, e como o demo é somente
@@ -445,7 +449,7 @@ checklist de validação estão na [cartilha de deploy](docs/cartilha-deploy.htm
   A limpeza se confere sozinha a cada push, em vez de depender de alguém lembrar.
 
 ## Como avaliar (2 minutos)
-1. Abra a [página pública](https://diretorio-contatos-v2.onrender.com/) (sem login): clique no mapa, use a busca, favorite e imprima um contato.
+1. Suba o demo local (§Como rodar) e abra [http://localhost:8000](http://localhost:8000) (sem login): clique no mapa, use a busca, favorite e imprima um contato. O demo público da v2 está suspenso desde 22/12/2026; o do v3 está em [diretorio-contatos-v3.onrender.com](https://diretorio-contatos-v3.onrender.com/).
 2. Navegue comarca → fórum → unidade → setor: a consulta é o produto, e a árvore abre no nível que você clicar.
 3. Para o painel, clique em **Acesso administrativo** — no rodapé da barra lateral da consulta ou no rodapé da página — e escolha **administrador** ou **gestor** no portão. Se você abrir `/admin` direto e ficar sem sessão, o próprio aviso de demonstração, no alto da lista, traz os botões **Entrar como administrador** e **Entrar como gestor**, que entram direto. O demo é **somente leitura**: a escrita fica desligada e cada botão explica o que faria; um pedido de acesso feito com conta Google real fica pendente, esperando aprovação manual, como em produção. O gestor cai em **Minha gestão**, com as raízes do escopo dele separadas da consulta; o admin cai no **Dashboard** com a base inteira. As telas de gestão — minha gestão, o pedido de locais, painel, solicitações com pedido pendente e registro de alterações — estão nas capturas do topo.
 4. Quer ver o app em 36 segundos? O [screencast](#demonstração) e as capturas estão no topo do README. O arquivo é conferível: na raiz do repositório, `sha256sum -c docs/demo-fluxo.sha256` responde `docs/demo-fluxo.mp4: OK` — `SUCESSO` se o sistema estiver em português. Qualquer outra resposta significa que o arquivo não é o que foi gravado.
