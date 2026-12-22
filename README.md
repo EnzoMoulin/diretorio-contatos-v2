@@ -106,11 +106,12 @@ completo, com as decisões e o que cada fase custou, vem em seguida.
 | Testes | Sem testes automatizados | 102 casos (`unittest`, banco temporário) + fumaça Playwright + CI em duas pernas + cobertura de linha e latência medidas | Pest, DDL em Postgres, acessibilidade e contrato v2 × v3 no CI |
 | Hospedagem | Apps Script Web App publicado (`/exec`) | Render free — web service único, disco efêmero | Laravel + Blade/Alpine num serviço Docker + Postgres gerenciado |
 
-> **Onde a v3 está (18/12/2026):** a consulta pública está fechada — mapa municipal com pinos e
-> Sede, páginas de comarca, local e contato, busca global paginada por tipo, favoritos, ficha A4,
-> telefones úteis no rail e "Perto de mim" por CEP ou GPS (cinco fóruns mais próximos) —, além do
-> índice de 444 ramais, das listagens por canal e da API de leitura. A autorização por escopo está
-> testada, ainda sem tela de gestão; a suíte está em **195 testes / 1.365 asserções**. Faltam o deploy
+> **Onde a v3 está (21/12/2026):** a consulta pública está fechada — mapa municipal com pinos e
+> Sede, páginas de comarca, local e contato, busca global paginada por tipo, favoritos, ficha A4
+> do local e da comarca e folhas A4 das listagens por canal (as telas de canais e ramais saíram),
+> "Perto de mim" por CEP ou GPS (cinco fóruns mais próximos) e a API de leitura. A autorização por
+> escopo está testada, ainda sem tela de gestão; a suíte está em **198 testes / 1.489 asserções**.
+> Faltam o deploy
 > ([issue #92](https://github.com/EnzoMoulin/diretorio-contatos-v3/issues/92)) e o backoffice, adiado.
 
 Por que três fases em vez de reescrever direto: o v1 validou o produto a custo
