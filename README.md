@@ -108,16 +108,18 @@ completo, com as decisões e o que cada fase custou, vem em seguida.
 | Testes | Sem testes automatizados | 102 casos (`unittest`, banco temporário) + fumaça Playwright + CI em duas pernas + cobertura de linha e latência medidas | Pest, DDL em Postgres, acessibilidade e contrato v2 × v3 no CI |
 | Hospedagem | Apps Script Web App publicado (`/exec`) | Render free — web service único, disco efêmero | Laravel + Blade/Alpine num serviço Docker + Postgres gerenciado |
 
-> **Onde a v3 está (26/12/2026):** a consulta pública está fechada e no ar em
+> **Onde a v3 está (27/12/2026):** a consulta pública está fechada e no ar em
 > [diretorio-contatos-v3.onrender.com](https://diretorio-contatos-v3.onrender.com/) — mapa municipal com pinos e
 > Sede, páginas de comarca, local e contato, busca global paginada por tipo (também por endereço e
 > CEP, com sugestões ao vivo, paleta no Ctrl+K e buscas recentes), favoritos, ficha A4 do local e
 > folha A4 da comarca com recorte por canal, "Perto de mim" por CEP ou GPS e a API de leitura. O
-> backoffice `/admin` (Filament 5) está no ar com login próprio, Resources de Comarcas, Locais,
-> Nós, Contatos, Úteis e Usuários, Conferência, Histórico e Pedidos, escrita com histórico e
-> autorização por escopo; o benchmark da base sintética 10× mediu as rotas e as quatro otimizações
-> da busca entraram em 26/12/2026. A suíte está em **378 testes / 2.781 asserções** e o repositório
-> está sem issue aberta.
+> backoffice `/admin` (Filament 5) está no ar com login próprio e **conta de demonstração pública
+> para recrutadores** em `/admin/login` (`DEMO` lê o painel inteiro e não grava; só a conta `ADMIN`
+> edita, com autorização por escopo, histórico e fila de pedidos; os e-mails de Usuários ficam fora
+> do alcance do `DEMO`) — Resources de Comarcas, Locais, Nós, Contatos, Úteis e Usuários, Conferência,
+> Histórico e Pedidos; o benchmark da base sintética 10× mediu as rotas e as quatro otimizações da
+> busca entraram em 26/12/2026. A suíte está em **379 testes / 2.797 asserções** e o repositório está
+> sem issue aberta.
 
 Por que três fases em vez de reescrever direto: o v1 validou o produto a custo
 zero dentro do ecossistema onde os dados viviam; o v2 prova a mesma arquitetura
