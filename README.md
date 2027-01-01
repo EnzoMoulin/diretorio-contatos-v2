@@ -99,7 +99,7 @@ Mesmo produto, três fases de maturidade — a interface e as regras de negócio
 são as mesmas; o que evolui é a fundação técnica. A tabela é o resumo; o arco
 completo, com as decisões e o que cada fase custou, vem em seguida.
 
-| Aspecto | v1 — MVP (privado) | v2 — reescrita (este repo) | v3 — direção |
+| Aspecto | v1 — MVP (privado) | v2 — reescrita (este repo) | v3 — no ar ([diretorio-contatos-v3](https://github.com/EnzoMoulin/diretorio-contatos-v3)) |
 |---|---|---|---|
 | Runtime + dados | Apps Script + Sheets (planilha como banco, sem FKs) | Python stdlib + SQLite (FKs, zero dependências) | Migrações versionadas + Postgres gerenciado (Neon) |
 | Concorrência | `LockService` por execução | `ThreadingHTTPServer` + lock em escrita | PHP-FPM atrás do nginx, pool de conexões |
@@ -108,13 +108,28 @@ completo, com as decisões e o que cada fase custou, vem em seguida.
 | Testes | Sem testes automatizados | 102 casos (`unittest`, banco temporário) + fumaça Playwright + CI em duas pernas + cobertura de linha e latência medidas | Pest, DDL em Postgres, acessibilidade e contrato v2 × v3 no CI |
 | Hospedagem | Apps Script Web App publicado (`/exec`) | Render free — web service único, disco efêmero | Laravel + Blade/Alpine num serviço Docker + Postgres gerenciado |
 
-> **Onde a v3 está (22/12/2026):** a consulta pública está fechada — mapa municipal com pinos e
+> **Onde a v3 está (31/12/2026):** a consulta pública está fechada e no ar em
+> [diretorio-contatos-v3.onrender.com](https://diretorio-contatos-v3.onrender.com/) — mapa municipal com pinos e
 > Sede, páginas de comarca, local e contato, busca global paginada por tipo (também por endereço e
 > CEP, com sugestões ao vivo, paleta no Ctrl+K e buscas recentes), favoritos, ficha A4 do local e
-> folha A4 da comarca com recorte por canal, "Perto de mim" por CEP ou GPS e a API de leitura. A
-> autorização por escopo está testada, ainda sem tela de gestão; a suíte está em **216 testes /
-> 1.865 asserções**. Faltam o deploy
-> ([issue #92](https://github.com/EnzoMoulin/diretorio-contatos-v3/issues/92)) e o backoffice, adiado.
+> folha A4 da comarca com recorte por canal, "Perto de mim" por CEP ou GPS e a API de leitura. O
+> backoffice `/admin` (Filament 5) está no ar com login próprio e **conta de demonstração pública
+> para recrutadores** em `/admin/login` (`DEMO` lê o painel inteiro e não grava; só a conta `ADMIN`
+> e o papel `EDITOR`, no escopo concedido, editam — com histórico e fila de pedidos; os e-mails de
+> Usuários ficam fora do alcance do `DEMO`) — Resources de Comarcas, Locais, Unidades, Contatos,
+> Telefones úteis e Usuários, além de Conferência, Histórico e Pedidos de acesso. A revisão do
+> painel de 28–29/12/2026 trouxe a **Visão geral** em três blocos (Resumo da base, Fila de trabalho,
+> Últimas mudanças), os rótulos **Unidades** e **Pedidos de acesso**, o grupo **Canais**, subtítulo
+> e legenda nas nove abas, dois temas, a marca da consulta na topbar, a sidebar sem rolagem e a
+> saída do arquivamento do banco e das regras públicas (9 migrations). Em 30–31/12/2026 o painel
+> fechou o **papel único `EDITOR`** (o `GESTOR_COMARCA` foi absorvido), a gaveta no celular com
+> alvos de 44 px, botão de fechar e campos de 16 px (sem zoom no iPhone), a marca ancorada no eixo
+> dos ícones da sidebar, a topbar única com um selo só, a apresentação pública como "Diretório de
+> contatos · Espírito Santo" com o selo "Demonstração · dados fictícios" e a **remediação dos 18
+> achados da auditoria técnica** (limites de requisição na API e nas buscas, trava na aprovação de
+> pedidos, sessão segura e CORS no Render, CSP e HSTS no nginx, cache de comarcas). O benchmark da
+> base sintética 10× mediu as rotas e as quatro otimizações da busca entraram em 26/12/2026. A
+> suíte está em **432 testes / 3.091 asserções** e o repositório está sem issue aberta.
 
 Por que três fases em vez de reescrever direto: o v1 validou o produto a custo
 zero dentro do ecossistema onde os dados viviam; o v2 prova a mesma arquitetura
